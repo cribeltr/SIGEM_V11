@@ -102,6 +102,32 @@ test('Integración: parsear y conciliar el maestro de ejemplo real', function ()
   invOK(eng);
 });
 
+test('Adjuntos: agregar, listar, eliminar y persistir tras save/load', function () {
+  var eng = makeEngine();
+  eng.bootstrapDatos(Seed);
+  var r = eng.agregar_adjunto({ inv: 'INV-001', nombre: 'informe-MP.pdf', mime: 'application/pdf', size: 2048, data: 'data:application/pdf;base64,JVBERi0=', origen: 'local' });
+  assert(r.ok && r.adjunto.id, 'adjunto creado');
+  same(eng.listar_adjuntos('INV-001').length, 1, 'listado');
+  // metadatos correctos
+  same(eng.getEquipo('INV-001').adjuntos[0].name, 'informe-MP.pdf');
+  // persiste comprimido y se recupera
+  eng.save(); eng.load();
+  same(eng.getEquipo('INV-001').adjuntos.length, 1, 'persiste tras save/load');
+  same(eng.getEquipo('INV-001').adjuntos[0].origen, 'local');
+  // eliminar
+  same(eng.eliminar_adjunto({ inv: 'INV-001', id: r.adjunto.id }).ok, true);
+  same(eng.listar_adjuntos('INV-001').length, 0, 'eliminado');
+  invOK(eng);
+});
+
+test('Backend client: modo offline sin Apps Script y rechazo de subida', function () {
+  var Backend = require('../src/backend-client.js');
+  var b = Backend.create({});
+  same(b.modo(), 'offline', 'sin google.script.run -> offline');
+  return b.subirArchivo({ inv: 'X', nombre: 'a', mime: 'text/plain', dataB64: '' })
+    .then(function () { throw new Error('no debió resolver'); }, function (e) { assert(/Apps Script/.test(String(e)), 'rechaza con mensaje claro'); });
+});
+
 test('Exportar/leer XLSX: build de hojas legibles y vuelta a parsear', function () {
   var bytes = X.build([
     { name: 'PMP_2026', rows: [['N° Inventario', 'Equipo', 'Ene'], ['INV-001', 'Monitor', 'X']] },

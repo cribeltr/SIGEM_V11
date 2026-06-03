@@ -51,10 +51,10 @@ function pendVigentes(eng, inv) {
   return eng.getState().pendientes.filter(function (p) { return p.inv === inv && !p.anulado; });
 }
 
-function run() {
+async function run() {
   var pass = 0, fail = 0, fails = [];
   for (var i = 0; i < tests.length; i++) {
-    try { tests[i].fn(); pass++; process.stdout.write('.'); }
+    try { await tests[i].fn(); pass++; process.stdout.write('.'); }
     catch (e) { fail++; fails.push({ name: tests[i].name, err: e }); process.stdout.write('F'); }
   }
   process.stdout.write('\n\n');

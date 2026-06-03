@@ -89,6 +89,11 @@ engine.asignar_encargado({ inv, encargado });
 engine.agregar_nota_equipo({ inv, texto });
 engine.dar_de_baja({ inv, motivo, fecha });      // §6.6
 
+// Adjuntos (metadatos de archivos; §4/§9)
+engine.agregar_adjunto({ inv, nombre, mime, size, data });  // data = data-URL si es offline
+engine.listar_adjuntos(inv);
+engine.eliminar_adjunto({ inv, id });
+
 // Conciliación (§8)
 const parsed = engine.parsear_maestro(arrayBuffer);
 const { conflictos, aplicados } = engine.comparar_maestro(parsed);
@@ -111,6 +116,17 @@ engine.validarInvariantes();                     // [] cuando todo es coherente 
 
 `engine.validarInvariantes()` comprueba 1, 2, 3, 5 y 6 sobre el estado completo; 4 y 7 se
 preservan por construcción y se verifican en la batería de pruebas.
+
+## Adjuntos por equipo (archivos en Drive)
+
+Desde la ficha del equipo se pueden **adjuntar, abrir y eliminar archivos**. Funciona en dos modos
+automáticos (`src/backend-client.js`):
+
+- **Drive** — si la app se sirve dentro de Apps Script (`google.script.run`), sube/lista/elimina
+  vía `apiSubirArchivo` / `apiArchivosDe` / `apiEliminarArchivo` (§9). El motor sólo guarda los
+  **metadatos** (`{ id, name, url, fecha, size }`).
+- **Local (offline)** — sin backend, el archivo viaja **embebido** (data-URL) dentro del estado,
+  así sigue disponible al abrir el `sigem.html` sin conexión. Se avisa si supera ~2 MB.
 
 ## Backend opcional (Google Apps Script)
 

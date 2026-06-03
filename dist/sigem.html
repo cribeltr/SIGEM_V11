@@ -74,6 +74,10 @@ table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-ra
 .subt li.done label{text-decoration:line-through;color:var(--muted)}
 .seg li{color:var(--muted);padding:2px 0}
 .notas{margin-top:14px}.notas ul{list-style:none;margin:0;padding:0}.notas li{font-size:12px;color:var(--muted);padding:2px 0}
+.adj{margin-top:14px}.adj h4{display:flex;align-items:center;gap:10px}.adj .modo{font-weight:400;color:var(--muted)}
+.adj-list{list-style:none;margin:6px 0 0;padding:0}.adj-list li{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;border-bottom:1px dashed var(--line)}
+.adj-list a{color:var(--brand);font-weight:600;text-decoration:none}.adj-list a:hover{text-decoration:underline}
+.adj-list small{color:var(--muted)}.adj-list .lnk{margin-left:auto}
 .conc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px}
 .aplicados{background:#ecfeff;border:1px solid #a5f3fc;border-radius:8px;padding:8px 12px;margin-bottom:12px}
 .conc-acts{display:flex;gap:10px;flex-wrap:wrap}
@@ -1285,7 +1289,7 @@ table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-ra
       ejecutores: C.EJECUTORES.slice(),
       counters: {
         evento: 0, pend: 0, tarea: 0, ciclo: 0, audit: 0,
-        conflicto: 0, importacion: 0, contacto: 0, equipo: 0
+        conflicto: 0, importacion: 0, contacto: 0, equipo: 0, adjunto: 0
       },
       prefs: {}
     };
@@ -2017,6 +2021,49 @@ table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-ra
     }
 
     // ================================================================
+    // OPERACIONES · adjuntos (metadatos de archivos en Drive, §4/§9)
+    // ================================================================
+    // El motor sólo guarda METADATOS. La subida/baja real del archivo la hace
+    // la capa que tenga acceso a Drive (backend) o, sin backend, el archivo
+    // viaja embebido (data URL) en `data` para funcionar 100% offline.
+    function agregar_adjunto(args) {
+      args = args || {};
+      var eq = getEquipo(args.inv);
+      if (!eq) return { ok: false, error: 'Equipo no existe' };
+      eq.adjuntos = eq.adjuntos || [];
+      var a = {
+        id: args.id != null ? args.id : nextId('adjunto'),
+        name: args.nombre || args.name || 'archivo',
+        mime: args.mime || null,
+        size: args.size || 0,
+        fecha: args.fecha || hoy(),
+        origen: args.origen || (args.driveId ? 'drive' : 'local'),
+        url: args.url || null,
+        driveId: args.driveId || null,
+        data: args.data || null
+      };
+      eq.adjuntos.push(a);
+      audit('equipo', eq.inv, 'adjunto+', null, a.name);
+      commit();
+      return { ok: true, adjunto: a };
+    }
+    function eliminar_adjunto(args) {
+      args = args || {};
+      var eq = getEquipo(args.inv);
+      if (!eq) return { ok: false };
+      var id = (args.id != null) ? args.id : (args.adjunto && args.adjunto.id);
+      var antes = (eq.adjuntos || []).length;
+      eq.adjuntos = (eq.adjuntos || []).filter(function (a) { return a.id !== id; });
+      audit('equipo', eq.inv, 'adjunto-', id, null);
+      commit();
+      return { ok: eq.adjuntos.length < antes };
+    }
+    function listar_adjuntos(inv) {
+      var eq = getEquipo(inv);
+      return eq ? (eq.adjuntos || []).slice() : [];
+    }
+
+    // ================================================================
     // OPERACIONES · contactos (§7)
     // ================================================================
     function agregar_contacto(data) {
@@ -2557,6 +2604,8 @@ table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-ra
       // equipo
       asignar_encargado: asignar_encargado, agregar_nota_equipo: agregar_nota_equipo,
       dar_de_baja: dar_de_baja, alta_equipo: alta_equipo,
+      // adjuntos
+      agregar_adjunto: agregar_adjunto, eliminar_adjunto: eliminar_adjunto, listar_adjuntos: listar_adjuntos,
       // contactos
       agregar_contacto: agregar_contacto, actualizar_contacto: actualizar_contacto, eliminar_contacto: eliminar_contacto,
       // conciliación
@@ -2663,6 +2712,98 @@ table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-ra
 });
 
 </script>
+<script data-module="src/backend-client.js">
+/**
+ * SIGEM · Cliente del backend (§9), enfocado en ADJUNTOS en Drive.
+ *
+ * Adapta las llamadas del contrato a tres modos, detectados en tiempo de uso:
+ *   · `apps_script` — la app está servida dentro de Apps Script (HtmlService);
+ *      se usa `google.script.run` (única vía del §9 para archivos en Drive).
+ *   · `http`        — backend remoto por URL+token (sólo estado: read/save).
+ *   · `offline`     — sin backend; los adjuntos viajan embebidos en el estado.
+ *
+ * Devuelve Promesas. No depende del motor ni del DOM.
+ */
+;(function (root, factory) {
+  'use strict';
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.SIGEM = root.SIGEM || {};
+    root.SIGEM.Backend = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  function tieneAppsScript() {
+    return typeof google !== 'undefined' && google.script && google.script.run;
+  }
+
+  // Envuelve una llamada google.script.run.<fn>(arg) en una Promesa.
+  function gsr(fn, arg) {
+    return new Promise(function (resolve, reject) {
+      try {
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(function (e) { reject(e && e.message ? e.message : String(e)); })[fn](arg);
+      } catch (e) { reject(String(e)); }
+    });
+  }
+
+  function create(opts) {
+    opts = opts || {};
+    var baseUrl = opts.url || null;
+    var token = opts.token || '';
+
+    function modo() {
+      if (tieneAppsScript()) return 'apps_script';
+      if (baseUrl) return 'http';
+      return 'offline';
+    }
+    function exigeAppsScript() {
+      if (!tieneAppsScript()) return Promise.reject('Los adjuntos en Drive requieren el backend de Apps Script (google.script.run).');
+      return null;
+    }
+
+    // ---- Adjuntos en Drive (apiSubirArchivo/apiArchivosDe/apiEliminarArchivo) ----
+    function subirArchivo(a) { return exigeAppsScript() || gsr('apiSubirArchivo', a); }
+    function archivosDe(inv) { return exigeAppsScript() || gsr('apiArchivosDe', inv); }
+    function eliminarArchivo(a) { return exigeAppsScript() || gsr('apiEliminarArchivo', a); }
+
+    // ---- Estado (read/save): Apps Script o HTTP (incluido por completitud) ----
+    function leer() {
+      if (tieneAppsScript()) return gsr('apiRead');
+      if (baseUrl) return fetch(baseUrl + '?api=read&token=' + encodeURIComponent(token)).then(function (r) { return r.json(); });
+      return Promise.reject('Sin backend configurado.');
+    }
+    function guardar(payload) {
+      if (tieneAppsScript()) return gsr('apiSave', payload);
+      if (baseUrl) {
+        return fetch(baseUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // evita preflight CORS
+          body: JSON.stringify(Object.assign({ token: token }, payload))
+        }).then(function (r) { return r.json(); });
+      }
+      return Promise.reject('Sin backend configurado.');
+    }
+    function configurar(o) {
+      o = o || {};
+      if (o.url !== undefined) baseUrl = o.url;
+      if (o.token !== undefined) token = o.token;
+    }
+
+    return {
+      modo: modo,
+      subirArchivo: subirArchivo, archivosDe: archivosDe, eliminarArchivo: eliminarArchivo,
+      leer: leer, guardar: guardar, configurar: configurar
+    };
+  }
+
+  return { create: create, tieneAppsScript: tieneAppsScript };
+});
+
+</script>
 <script data-module="src/ui.js">
 /**
  * SIGEM · Capa visual (fuera del contrato; libre, §14.5).
@@ -2675,15 +2816,15 @@ table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-ra
 ;(function (root, factory) {
   'use strict';
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = factory(require('./engine.js'), require('./constants.js'), require('./util.js'), require('./lzstring.js'), require('./xlsx.js'), require('./seed-data.js'));
+    module.exports = factory(require('./engine.js'), require('./constants.js'), require('./util.js'), require('./lzstring.js'), require('./xlsx.js'), require('./seed-data.js'), require('./backend-client.js'));
   } else {
     root.SIGEM = root.SIGEM || {};
-    root.SIGEM.UI = factory(root.SIGEM.Engine, root.SIGEM.Constants, root.SIGEM.Util, root.SIGEM.LZString, root.SIGEM.Xlsx, root.SIGEM.Seed);
+    root.SIGEM.UI = factory(root.SIGEM.Engine, root.SIGEM.Constants, root.SIGEM.Util, root.SIGEM.LZString, root.SIGEM.Xlsx, root.SIGEM.Seed, root.SIGEM.Backend);
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Engine, C, U, LZ, X, Seed) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Engine, C, U, LZ, X, Seed, Backend) {
   'use strict';
 
-  var engine = null, rootEl = null, view = null, raf = null, pendingConc = null;
+  var engine = null, rootEl = null, view = null, raf = null, pendingConc = null, backend = null;
 
   // ---------- utilidades DOM ----------
   function esc(s) {
@@ -2757,6 +2898,7 @@ table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-ra
         onChange: function () { scheduleRender(); }
       }
     );
+    backend = Backend ? Backend.create(opts.backend || {}) : null;
     var l = engine.load();
     if (!l.ok) { engine.bootstrapDatos(Seed || {}); toast('info', 'Datos de demostración cargados.'); }
     engine.getState().prefs.autosave = true;
@@ -2860,7 +3002,29 @@ table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-ra
       '<div class="info">' + info + (e.estadoDesde ? '<span><b>desde:</b> ' + esc(e.estadoDesde) + '</span>' : '') + (e.subestado ? '<span><b>subestado:</b> ' + esc(e.subestado) + '</span>' : '') + '</div>' +
       gantt(e) +
       '<div class="cols">' + timeline(e) + pendientesDe(e) + '</div>' +
-      notas(e) + '</section>';
+      adjuntosDe(e) + notas(e) + '</section>';
+  }
+
+  function fmtSize(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+  function adjuntosDe(e) {
+    var as = e.adjuntos || [];
+    var modo = backend ? backend.modo() : 'offline';
+    var items = as.map(function (a) {
+      var link = a.url || a.data || '#';
+      var dl = a.origen === 'drive' ? '' : ' download="' + esc(a.name) + '"';
+      return '<li><a href="' + esc(link) + '" target="_blank"' + dl + '>' + esc(a.name) + '</a>' +
+        ' <small>' + fmtSize(a.size) + ' · ' + esc(a.fecha) + (a.origen === 'drive' ? ' · Drive' : ' · local') + '</small>' +
+        ' <button class="lnk" data-act="delAdjunto" data-inv="' + esc(e.inv) + '" data-id="' + a.id + '">eliminar</button></li>';
+    }).join('');
+    return '<div class="adj"><h4>Adjuntos ' +
+      '<button class="lnk" data-act="adjuntar" data-inv="' + esc(e.inv) + '">+ adjuntar archivo</button>' +
+      ' <small class="modo">(' + (modo === 'apps_script' ? 'Drive' : 'local, sin backend') + ')</small></h4>' +
+      '<ul class="adj-list">' + (items || '<li class="empty">Sin archivos.</li>') + '</ul></div>';
   }
 
   function gantt(e) {
@@ -2982,6 +3146,8 @@ table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-ra
       pendiente: function () { formPendiente(inv); },
       encargado: function () { formEncargado(inv); },
       nota: function () { formNota(inv); },
+      adjuntar: function () { adjuntar(inv); },
+      delAdjunto: function () { delAdjunto(inv, Number(id)); },
       baja: function () { formBaja(inv); },
       oficializar: function () { engine.oficializar_evento(Number(id)); },
       anular: function () { var m = window.prompt('Motivo de anulación:'); if (m != null) engine.anular_evento({ evento: Number(id), motivo: m }); },
@@ -3069,6 +3235,45 @@ table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-ra
       { name: 'servicio', label: 'Servicio' }, { name: 'nombre', label: 'Nombre' }, { name: 'apellido', label: 'Apellido' },
       { name: 'cargo', label: 'Cargo' }, { name: 'anexo', label: 'Anexo' }, { name: 'correo', label: 'Correo', type: 'email' }
     ], function (v) { engine.agregar_contacto(v); });
+  }
+
+  // ---------- adjuntos ----------
+  function adjuntar(inv) {
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.onchange = function () { var f = inp.files && inp.files[0]; if (f) subirAdjunto(inv, f); };
+    inp.click();
+  }
+  function subirAdjunto(inv, f) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var dataUrl = String(fr.result);
+      var b64 = dataUrl.indexOf(',') >= 0 ? dataUrl.slice(dataUrl.indexOf(',') + 1) : '';
+      if (backend && backend.modo() === 'apps_script') {
+        backend.subirArchivo({ inv: inv, nombre: f.name, mime: f.type, dataB64: b64 }).then(function (r) {
+          if (r && r.ok && r.archivo) {
+            engine.agregar_adjunto({ inv: inv, nombre: r.archivo.name, mime: f.type, size: r.archivo.size || f.size, url: r.archivo.url, driveId: r.archivo.id, origen: 'drive', fecha: r.archivo.fecha });
+            toast('ok', 'Archivo subido a Drive.');
+          } else { toast('error', 'No se pudo subir el archivo.'); }
+        }).catch(function (e) { toast('error', 'Drive: ' + e); });
+      } else {
+        if (f.size > 2 * 1024 * 1024 && !window.confirm('El archivo pesa ' + fmtSize(f.size) + '. Sin backend se guarda dentro del navegador (límite ~5 MB total). ¿Continuar?')) return;
+        engine.agregar_adjunto({ inv: inv, nombre: f.name, mime: f.type, size: f.size, data: dataUrl, origen: 'local' });
+        toast('ok', 'Archivo adjuntado (local).');
+      }
+    };
+    fr.readAsDataURL(f);
+  }
+  function delAdjunto(inv, id) {
+    var eq = engine.getEquipo(inv);
+    var a = (eq.adjuntos || []).filter(function (x) { return x.id === id; })[0];
+    if (!a || !window.confirm('¿Eliminar “' + a.name + '”?')) return;
+    if (a.origen === 'drive' && backend && backend.modo() === 'apps_script') {
+      backend.eliminarArchivo({ id: a.driveId }).then(function () { engine.eliminar_adjunto({ inv: inv, id: id }); toast('ok', 'Eliminado de Drive.'); })
+        .catch(function (e) { toast('error', 'Drive: ' + e); });
+    } else {
+      engine.eliminar_adjunto({ inv: inv, id: id });
+    }
   }
 
   // ---------- conciliación / archivos ----------

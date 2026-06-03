@@ -74,6 +74,10 @@ table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-ra
 .subt li.done label{text-decoration:line-through;color:var(--muted)}
 .seg li{color:var(--muted);padding:2px 0}
 .notas{margin-top:14px}.notas ul{list-style:none;margin:0;padding:0}.notas li{font-size:12px;color:var(--muted);padding:2px 0}
+.adj{margin-top:14px}.adj h4{display:flex;align-items:center;gap:10px}.adj .modo{font-weight:400;color:var(--muted)}
+.adj-list{list-style:none;margin:6px 0 0;padding:0}.adj-list li{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;border-bottom:1px dashed var(--line)}
+.adj-list a{color:var(--brand);font-weight:600;text-decoration:none}.adj-list a:hover{text-decoration:underline}
+.adj-list small{color:var(--muted)}.adj-list .lnk{margin-left:auto}
 .conc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px}
 .aplicados{background:#ecfeff;border:1px solid #a5f3fc;border-radius:8px;padding:8px 12px;margin-bottom:12px}
 .conc-acts{display:flex;gap:10px;flex-wrap:wrap}
@@ -98,6 +102,7 @@ table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-ra
 <script src="src/xlsx.js"></script>
 <script src="src/engine.js"></script>
 <script src="src/seed-data.js"></script>
+<script src="src/backend-client.js"></script>
 <script src="src/ui.js"></script>
 <!-- /SIGEM:MODULES -->
 <script>SIGEM.UI.boot({ root: document.getElementById('app') });</script>

@@ -9,15 +9,15 @@
 ;(function (root, factory) {
   'use strict';
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = factory(require('./engine.js'), require('./constants.js'), require('./util.js'), require('./lzstring.js'), require('./xlsx.js'), require('./seed-data.js'));
+    module.exports = factory(require('./engine.js'), require('./constants.js'), require('./util.js'), require('./lzstring.js'), require('./xlsx.js'), require('./seed-data.js'), require('./backend-client.js'));
   } else {
     root.SIGEM = root.SIGEM || {};
-    root.SIGEM.UI = factory(root.SIGEM.Engine, root.SIGEM.Constants, root.SIGEM.Util, root.SIGEM.LZString, root.SIGEM.Xlsx, root.SIGEM.Seed);
+    root.SIGEM.UI = factory(root.SIGEM.Engine, root.SIGEM.Constants, root.SIGEM.Util, root.SIGEM.LZString, root.SIGEM.Xlsx, root.SIGEM.Seed, root.SIGEM.Backend);
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Engine, C, U, LZ, X, Seed) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Engine, C, U, LZ, X, Seed, Backend) {
   'use strict';
 
-  var engine = null, rootEl = null, view = null, raf = null, pendingConc = null;
+  var engine = null, rootEl = null, view = null, raf = null, pendingConc = null, backend = null;
 
   // ---------- utilidades DOM ----------
   function esc(s) {
@@ -91,6 +91,7 @@
         onChange: function () { scheduleRender(); }
       }
     );
+    backend = Backend ? Backend.create(opts.backend || {}) : null;
     var l = engine.load();
     if (!l.ok) { engine.bootstrapDatos(Seed || {}); toast('info', 'Datos de demostración cargados.'); }
     engine.getState().prefs.autosave = true;
@@ -194,7 +195,29 @@
       '<div class="info">' + info + (e.estadoDesde ? '<span><b>desde:</b> ' + esc(e.estadoDesde) + '</span>' : '') + (e.subestado ? '<span><b>subestado:</b> ' + esc(e.subestado) + '</span>' : '') + '</div>' +
       gantt(e) +
       '<div class="cols">' + timeline(e) + pendientesDe(e) + '</div>' +
-      notas(e) + '</section>';
+      adjuntosDe(e) + notas(e) + '</section>';
+  }
+
+  function fmtSize(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+  function adjuntosDe(e) {
+    var as = e.adjuntos || [];
+    var modo = backend ? backend.modo() : 'offline';
+    var items = as.map(function (a) {
+      var link = a.url || a.data || '#';
+      var dl = a.origen === 'drive' ? '' : ' download="' + esc(a.name) + '"';
+      return '<li><a href="' + esc(link) + '" target="_blank"' + dl + '>' + esc(a.name) + '</a>' +
+        ' <small>' + fmtSize(a.size) + ' · ' + esc(a.fecha) + (a.origen === 'drive' ? ' · Drive' : ' · local') + '</small>' +
+        ' <button class="lnk" data-act="delAdjunto" data-inv="' + esc(e.inv) + '" data-id="' + a.id + '">eliminar</button></li>';
+    }).join('');
+    return '<div class="adj"><h4>Adjuntos ' +
+      '<button class="lnk" data-act="adjuntar" data-inv="' + esc(e.inv) + '">+ adjuntar archivo</button>' +
+      ' <small class="modo">(' + (modo === 'apps_script' ? 'Drive' : 'local, sin backend') + ')</small></h4>' +
+      '<ul class="adj-list">' + (items || '<li class="empty">Sin archivos.</li>') + '</ul></div>';
   }
 
   function gantt(e) {
@@ -316,6 +339,8 @@
       pendiente: function () { formPendiente(inv); },
       encargado: function () { formEncargado(inv); },
       nota: function () { formNota(inv); },
+      adjuntar: function () { adjuntar(inv); },
+      delAdjunto: function () { delAdjunto(inv, Number(id)); },
       baja: function () { formBaja(inv); },
       oficializar: function () { engine.oficializar_evento(Number(id)); },
       anular: function () { var m = window.prompt('Motivo de anulación:'); if (m != null) engine.anular_evento({ evento: Number(id), motivo: m }); },
@@ -403,6 +428,45 @@
       { name: 'servicio', label: 'Servicio' }, { name: 'nombre', label: 'Nombre' }, { name: 'apellido', label: 'Apellido' },
       { name: 'cargo', label: 'Cargo' }, { name: 'anexo', label: 'Anexo' }, { name: 'correo', label: 'Correo', type: 'email' }
     ], function (v) { engine.agregar_contacto(v); });
+  }
+
+  // ---------- adjuntos ----------
+  function adjuntar(inv) {
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.onchange = function () { var f = inp.files && inp.files[0]; if (f) subirAdjunto(inv, f); };
+    inp.click();
+  }
+  function subirAdjunto(inv, f) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var dataUrl = String(fr.result);
+      var b64 = dataUrl.indexOf(',') >= 0 ? dataUrl.slice(dataUrl.indexOf(',') + 1) : '';
+      if (backend && backend.modo() === 'apps_script') {
+        backend.subirArchivo({ inv: inv, nombre: f.name, mime: f.type, dataB64: b64 }).then(function (r) {
+          if (r && r.ok && r.archivo) {
+            engine.agregar_adjunto({ inv: inv, nombre: r.archivo.name, mime: f.type, size: r.archivo.size || f.size, url: r.archivo.url, driveId: r.archivo.id, origen: 'drive', fecha: r.archivo.fecha });
+            toast('ok', 'Archivo subido a Drive.');
+          } else { toast('error', 'No se pudo subir el archivo.'); }
+        }).catch(function (e) { toast('error', 'Drive: ' + e); });
+      } else {
+        if (f.size > 2 * 1024 * 1024 && !window.confirm('El archivo pesa ' + fmtSize(f.size) + '. Sin backend se guarda dentro del navegador (límite ~5 MB total). ¿Continuar?')) return;
+        engine.agregar_adjunto({ inv: inv, nombre: f.name, mime: f.type, size: f.size, data: dataUrl, origen: 'local' });
+        toast('ok', 'Archivo adjuntado (local).');
+      }
+    };
+    fr.readAsDataURL(f);
+  }
+  function delAdjunto(inv, id) {
+    var eq = engine.getEquipo(inv);
+    var a = (eq.adjuntos || []).filter(function (x) { return x.id === id; })[0];
+    if (!a || !window.confirm('¿Eliminar “' + a.name + '”?')) return;
+    if (a.origen === 'drive' && backend && backend.modo() === 'apps_script') {
+      backend.eliminarArchivo({ id: a.driveId }).then(function () { engine.eliminar_adjunto({ inv: inv, id: id }); toast('ok', 'Eliminado de Drive.'); })
+        .catch(function (e) { toast('error', 'Drive: ' + e); });
+    } else {
+      engine.eliminar_adjunto({ inv: inv, id: id });
+    }
   }
 
   // ---------- conciliación / archivos ----------

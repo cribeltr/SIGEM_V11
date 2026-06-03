@@ -5,5 +5,4 @@
 'use strict';
 require('./aceptacion.test.js');
 require('./invariantes.test.js');
-var ok = require('./_harness.js').run();
-process.exit(ok ? 0 : 1);
+require('./_harness.js').run().then(function (ok) { process.exit(ok ? 0 : 1); });

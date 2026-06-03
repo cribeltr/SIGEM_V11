@@ -47,7 +47,7 @@
       ejecutores: C.EJECUTORES.slice(),
       counters: {
         evento: 0, pend: 0, tarea: 0, ciclo: 0, audit: 0,
-        conflicto: 0, importacion: 0, contacto: 0, equipo: 0
+        conflicto: 0, importacion: 0, contacto: 0, equipo: 0, adjunto: 0
       },
       prefs: {}
     };
@@ -779,6 +779,49 @@
     }
 
     // ================================================================
+    // OPERACIONES · adjuntos (metadatos de archivos en Drive, §4/§9)
+    // ================================================================
+    // El motor sólo guarda METADATOS. La subida/baja real del archivo la hace
+    // la capa que tenga acceso a Drive (backend) o, sin backend, el archivo
+    // viaja embebido (data URL) en `data` para funcionar 100% offline.
+    function agregar_adjunto(args) {
+      args = args || {};
+      var eq = getEquipo(args.inv);
+      if (!eq) return { ok: false, error: 'Equipo no existe' };
+      eq.adjuntos = eq.adjuntos || [];
+      var a = {
+        id: args.id != null ? args.id : nextId('adjunto'),
+        name: args.nombre || args.name || 'archivo',
+        mime: args.mime || null,
+        size: args.size || 0,
+        fecha: args.fecha || hoy(),
+        origen: args.origen || (args.driveId ? 'drive' : 'local'),
+        url: args.url || null,
+        driveId: args.driveId || null,
+        data: args.data || null
+      };
+      eq.adjuntos.push(a);
+      audit('equipo', eq.inv, 'adjunto+', null, a.name);
+      commit();
+      return { ok: true, adjunto: a };
+    }
+    function eliminar_adjunto(args) {
+      args = args || {};
+      var eq = getEquipo(args.inv);
+      if (!eq) return { ok: false };
+      var id = (args.id != null) ? args.id : (args.adjunto && args.adjunto.id);
+      var antes = (eq.adjuntos || []).length;
+      eq.adjuntos = (eq.adjuntos || []).filter(function (a) { return a.id !== id; });
+      audit('equipo', eq.inv, 'adjunto-', id, null);
+      commit();
+      return { ok: eq.adjuntos.length < antes };
+    }
+    function listar_adjuntos(inv) {
+      var eq = getEquipo(inv);
+      return eq ? (eq.adjuntos || []).slice() : [];
+    }
+
+    // ================================================================
     // OPERACIONES · contactos (§7)
     // ================================================================
     function agregar_contacto(data) {
@@ -1319,6 +1362,8 @@
       // equipo
       asignar_encargado: asignar_encargado, agregar_nota_equipo: agregar_nota_equipo,
       dar_de_baja: dar_de_baja, alta_equipo: alta_equipo,
+      // adjuntos
+      agregar_adjunto: agregar_adjunto, eliminar_adjunto: eliminar_adjunto, listar_adjuntos: listar_adjuntos,
       // contactos
       agregar_contacto: agregar_contacto, actualizar_contacto: actualizar_contacto, eliminar_contacto: eliminar_contacto,
       // conciliación
