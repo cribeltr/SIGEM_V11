@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Pruebas y build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # El proyecto no tiene dependencias de red: no hace falta `npm install`.
+      - name: Batería de pruebas (§12 + invariantes)
+        run: node test/run.js
+
+      - name: Build de un único HTML (reproducible)
+        run: node build/build.js
+
+      - name: Verificar reproducibilidad del build
+        run: |
+          cp dist/sigem.html /tmp/build-a.html
+          node build/build.js
+          cmp /tmp/build-a.html dist/sigem.html && echo "✓ build reproducible (idéntico)"
