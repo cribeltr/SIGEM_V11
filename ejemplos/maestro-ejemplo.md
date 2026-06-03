@@ -37,3 +37,7 @@ MP (`Si`, `C1`…`C8`, `FS`, `NU`, `Baja`, `No`).
 
 Genera o reemplaza este archivo desde la app con **Exportar XLSX** (botón de la cabecera), que
 produce exactamente estas dos hojas a partir del estado actual.
+
+> **Formatos aceptados:** `.xlsx` y `.xlsm` (Excel con macros). Ambos son el mismo paquete OOXML
+> (ZIP); la conciliación lee las hojas e **ignora** `vbaProject.bin` y demás partes de macros.
+> `maestro-ejemplo.xlsm` es el mismo ejemplo en formato macro-enabled, usado como fixture de prueba.

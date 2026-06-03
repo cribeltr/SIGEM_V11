@@ -289,7 +289,7 @@
   // ---------- vista Conciliación ----------
   function viewConciliacion(st) {
     var head = '<section><div class="conc-top"><h2>Conciliación con el maestro</h2>' +
-      '<label class="btn">Cargar archivo .xlsx<input type="file" accept=".xlsx" data-act="archivo" hidden></label></div>';
+      '<label class="btn">Cargar archivo .xlsx / .xlsm<input type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" data-act="archivo" hidden></label></div>';
     var resumen = '';
     if (pendingConc) {
       resumen = '<div class="aplicados"><b>' + pendingConc.aplicados.length + '</b> cambios auto-aplicados (auto-completar / oficializar / eventos sintéticos).</div>';

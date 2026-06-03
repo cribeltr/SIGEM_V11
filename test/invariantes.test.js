@@ -128,6 +128,24 @@ test('Backend client: modo offline sin Apps Script y rechazo de subida', functio
     .then(function () { throw new Error('no debió resolver'); }, function (e) { assert(/Apps Script/.test(String(e)), 'rechaza con mensaje claro'); });
 });
 
+test('Conciliación acepta .xlsm (macro-enabled; mismo OOXML que .xlsx)', function () {
+  var eng = makeEngine();
+  eng.bootstrapDatos({
+    equipos: [
+      { inv: 'INV-001', equipo: 'Monitor multiparámetros', prog: { Ene: 'X', Jun: 'X' } },
+      { inv: 'INV-002', equipo: 'Ventilador mecánico', prog: { Mar: 'X', Sep: 'X' } },
+      { inv: 'INV-003', equipo: 'Desfibrilador', prog: { Ene: 'X' } }
+    ]
+  });
+  var bytes = fs.readFileSync(path.join(__dirname, '..', 'ejemplos', 'maestro-ejemplo.xlsm'));
+  var parsed = eng.parsear_maestro(bytes);
+  assert(parsed.ok && parsed.year === 2026, 'parsea el .xlsm');
+  assert(parsed.equipos['INV-100'], 'lee equipos del .xlsm (con vbaProject.bin presente)');
+  var res = eng.comparar_maestro(parsed);
+  assert(res.conflictos.some(function (c) { return c.tipo === 'equipo_nuevo' && c.inv === 'INV-100'; }), 'concilia igual que .xlsx');
+  invOK(eng);
+});
+
 test('Exportar/leer XLSX: build de hojas legibles y vuelta a parsear', function () {
   var bytes = X.build([
     { name: 'PMP_2026', rows: [['N° Inventario', 'Equipo', 'Ene'], ['INV-001', 'Monitor', 'X']] },
