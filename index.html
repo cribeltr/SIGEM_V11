@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGEM · Gestión de Equipos Críticos</title>
+<style>
+:root{
+  --bg:#0f172a; --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --brand:#0e7490; --brand2:#0891b2; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --gray:#94a3b8;
+  --shadow:0 1px 3px rgba(15,23,42,.08),0 8px 24px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#f1f5f9}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 20px;background:linear-gradient(120deg,var(--brand),var(--brand2));color:#fff;box-shadow:var(--shadow)}
+.brand{font-size:20px;font-weight:700;letter-spacing:.3px}
+.brand small{display:block;font-weight:400;font-size:11px;opacity:.85}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
+.stat{background:rgba(255,255,255,.15);border-radius:8px;padding:6px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.4px;display:flex;flex-direction:column;align-items:center;min-width:64px}
+.stat b{font-size:18px}
+.tools{display:flex;gap:8px}
+.wrap{max-width:1180px;margin:18px auto;padding:0 16px}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:16px}
+.tab{background:none;border:none;padding:10px 16px;font-size:14px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab.active{color:var(--brand);font-weight:600;border-color:var(--brand)}
+.btn{background:var(--brand);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.btn:hover{background:#0e6b82}
+.btn.ghost{background:rgba(255,255,255,.18);color:#fff}
+.top .btn.ghost:hover{background:rgba(255,255,255,.28)}
+section .btn.ghost{background:#f1f5f9;color:var(--ink)}
+.btn.danger{background:var(--bad)}
+.btn.ghost:hover{filter:brightness(.97)}
+.filtros{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.filtros input,.filtros select,.fld input,.fld select,.fld textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.search{flex:1;min-width:220px}
+table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.grid th{ text-align:left;background:#f8fafc;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.grid td{padding:10px 12px;border-bottom:1px solid var(--line)}
+.grid tbody tr{cursor:pointer}
+.grid tbody tr:hover{background:#f0f9ff}
+.grid tr.sel{background:#e0f2fe}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.num{text-align:right;color:var(--warn);font-weight:700}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;color:#fff}
+.b-operativo{background:var(--ok)} .b-no_operativo{background:var(--bad)} .b-en_servicio_tecnico{background:var(--warn)}
+.b-baja{background:var(--gray)} .b-desconocido{background:#cbd5e1;color:#475569}
+.empty{color:var(--muted);text-align:center;padding:24px}
+.detalle{margin-top:18px;background:var(--panel);border-radius:12px;padding:18px;box-shadow:var(--shadow)}
+.det-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.det-head h2{margin:0;font-size:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.det-head .acts{display:flex;gap:6px;flex-wrap:wrap}
+.info{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:12px 0}
+.gantt{margin:10px 0 18px}.gantt h4,.tl h4,.pl h4,.notas h4{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.gantt table{width:100%;border-collapse:collapse;text-align:center}
+.gantt td{border:1px solid var(--line);padding:4px;width:8.33%}
+.gantt .gm{font-size:10px;color:var(--muted);text-transform:uppercase}
+.gantt .gp{font-size:11px;color:var(--brand)}.gantt .gr{font-weight:700}
+.gantt .g-p{background:#ecfeff}.gantt .g-r{background:#fef9c3}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.tl ul,.pl ul{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto}
+.tl li{border-left:3px solid var(--brand);padding:6px 10px;margin-bottom:8px;background:#f8fafc;border-radius:0 8px 8px 0}
+.tl li.anul{opacity:.5;border-color:var(--gray)}
+.ev-h{display:flex;justify-content:space-between}.ev-m{color:var(--muted);font-size:12px}.ev-o{font-size:12px;margin-top:3px}
+.of{color:var(--ok);font-weight:700}.bo{color:var(--warn)}
+.ev-a,.pd-a{margin-top:4px;display:flex;gap:10px}
+.lnk{background:none;border:none;color:var(--brand);cursor:pointer;font-size:12px;padding:0;text-decoration:underline}
+.pl li{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.pd-h{display:flex;gap:8px;align-items:center}
+.est{font-size:10px;text-transform:uppercase;letter-spacing:.4px;padding:2px 6px;border-radius:6px;background:#f1f5f9;color:var(--muted)}
+.e-en_proceso{background:#fef3c7;color:#92400e}.e-cerrado{background:#dcfce7;color:#166534}
+.rec{margin-left:auto;color:var(--warn);font-size:11px}
+.subt,.seg{list-style:none;margin:6px 0 0;padding:0;font-size:12px}
+.subt li.done label{text-decoration:line-through;color:var(--muted)}
+.seg li{color:var(--muted);padding:2px 0}
+.notas{margin-top:14px}.notas ul{list-style:none;margin:0;padding:0}.notas li{font-size:12px;color:var(--muted);padding:2px 0}
+.adj{margin-top:14px}.adj h4{display:flex;align-items:center;gap:10px}.adj .modo{font-weight:400;color:var(--muted)}
+.adj-list{list-style:none;margin:6px 0 0;padding:0}.adj-list li{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;border-bottom:1px dashed var(--line)}
+.adj-list a{color:var(--brand);font-weight:600;text-decoration:none}.adj-list a:hover{text-decoration:underline}
+.adj-list small{color:var(--muted)}.adj-list .lnk{margin-left:auto}
+.conc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.aplicados{background:#ecfeff;border:1px solid #a5f3fc;border-radius:8px;padding:8px 12px;margin-bottom:12px}
+.conc-acts{display:flex;gap:10px;flex-wrap:wrap}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:#fff;border-radius:14px;padding:20px;width:min(460px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+.modal h3{margin:0 0 14px}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:12px;color:var(--muted)}
+.fld input,.fld select,.fld textarea{color:var(--ink)}
+.fld textarea{min-height:64px;resize:vertical}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.3s;z-index:60;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.t-ok{background:var(--ok)}.toast.t-error{background:var(--bad)}.toast.t-warn{background:var(--warn)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<!-- SIGEM:MODULES -->
+<script src="src/constants.js"></script>
+<script src="src/util.js"></script>
+<script src="src/lzstring.js"></script>
+<script src="src/xlsx.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/seed-data.js"></script>
+<script src="src/backend-client.js"></script>
+<script src="src/ui.js"></script>
+<!-- /SIGEM:MODULES -->
+<script>SIGEM.UI.boot({ root: document.getElementById('app') });</script>
+</body>
+</html>

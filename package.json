@@ -1,0 +1,17 @@
+{
+  "name": "sigem",
+  "version": "11.0.0",
+  "description": "SIGEM — Gestión y control de equipos biomédicos críticos (HHHA). Motor de negocio sin DOM, persistencia comprimida, conciliación con maestro Excel, build de un único HTML y batería de pruebas. Sin dependencias.",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test": "node test/run.js",
+    "build": "node build/build.js",
+    "verify": "node test/run.js && node build/build.js",
+    "serve": "node build/serve.js"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "license": "MIT"
+}
