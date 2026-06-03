@@ -1,0 +1,3126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGEM · Gestión de Equipos Críticos</title>
+<style>
+:root{
+  --bg:#0f172a; --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --brand:#0e7490; --brand2:#0891b2; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --gray:#94a3b8;
+  --shadow:0 1px 3px rgba(15,23,42,.08),0 8px 24px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#f1f5f9}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 20px;background:linear-gradient(120deg,var(--brand),var(--brand2));color:#fff;box-shadow:var(--shadow)}
+.brand{font-size:20px;font-weight:700;letter-spacing:.3px}
+.brand small{display:block;font-weight:400;font-size:11px;opacity:.85}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
+.stat{background:rgba(255,255,255,.15);border-radius:8px;padding:6px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.4px;display:flex;flex-direction:column;align-items:center;min-width:64px}
+.stat b{font-size:18px}
+.tools{display:flex;gap:8px}
+.wrap{max-width:1180px;margin:18px auto;padding:0 16px}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:16px}
+.tab{background:none;border:none;padding:10px 16px;font-size:14px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab.active{color:var(--brand);font-weight:600;border-color:var(--brand)}
+.btn{background:var(--brand);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.btn:hover{background:#0e6b82}
+.btn.ghost{background:rgba(255,255,255,.18);color:#fff}
+.top .btn.ghost:hover{background:rgba(255,255,255,.28)}
+section .btn.ghost{background:#f1f5f9;color:var(--ink)}
+.btn.danger{background:var(--bad)}
+.btn.ghost:hover{filter:brightness(.97)}
+.filtros{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.filtros input,.filtros select,.fld input,.fld select,.fld textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.search{flex:1;min-width:220px}
+table.grid{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.grid th{ text-align:left;background:#f8fafc;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.grid td{padding:10px 12px;border-bottom:1px solid var(--line)}
+.grid tbody tr{cursor:pointer}
+.grid tbody tr:hover{background:#f0f9ff}
+.grid tr.sel{background:#e0f2fe}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.num{text-align:right;color:var(--warn);font-weight:700}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;color:#fff}
+.b-operativo{background:var(--ok)} .b-no_operativo{background:var(--bad)} .b-en_servicio_tecnico{background:var(--warn)}
+.b-baja{background:var(--gray)} .b-desconocido{background:#cbd5e1;color:#475569}
+.empty{color:var(--muted);text-align:center;padding:24px}
+.detalle{margin-top:18px;background:var(--panel);border-radius:12px;padding:18px;box-shadow:var(--shadow)}
+.det-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.det-head h2{margin:0;font-size:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.det-head .acts{display:flex;gap:6px;flex-wrap:wrap}
+.info{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:12px 0}
+.gantt{margin:10px 0 18px}.gantt h4,.tl h4,.pl h4,.notas h4{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.gantt table{width:100%;border-collapse:collapse;text-align:center}
+.gantt td{border:1px solid var(--line);padding:4px;width:8.33%}
+.gantt .gm{font-size:10px;color:var(--muted);text-transform:uppercase}
+.gantt .gp{font-size:11px;color:var(--brand)}.gantt .gr{font-weight:700}
+.gantt .g-p{background:#ecfeff}.gantt .g-r{background:#fef9c3}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.tl ul,.pl ul{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto}
+.tl li{border-left:3px solid var(--brand);padding:6px 10px;margin-bottom:8px;background:#f8fafc;border-radius:0 8px 8px 0}
+.tl li.anul{opacity:.5;border-color:var(--gray)}
+.ev-h{display:flex;justify-content:space-between}.ev-m{color:var(--muted);font-size:12px}.ev-o{font-size:12px;margin-top:3px}
+.of{color:var(--ok);font-weight:700}.bo{color:var(--warn)}
+.ev-a,.pd-a{margin-top:4px;display:flex;gap:10px}
+.lnk{background:none;border:none;color:var(--brand);cursor:pointer;font-size:12px;padding:0;text-decoration:underline}
+.pl li{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.pd-h{display:flex;gap:8px;align-items:center}
+.est{font-size:10px;text-transform:uppercase;letter-spacing:.4px;padding:2px 6px;border-radius:6px;background:#f1f5f9;color:var(--muted)}
+.e-en_proceso{background:#fef3c7;color:#92400e}.e-cerrado{background:#dcfce7;color:#166534}
+.rec{margin-left:auto;color:var(--warn);font-size:11px}
+.subt,.seg{list-style:none;margin:6px 0 0;padding:0;font-size:12px}
+.subt li.done label{text-decoration:line-through;color:var(--muted)}
+.seg li{color:var(--muted);padding:2px 0}
+.notas{margin-top:14px}.notas ul{list-style:none;margin:0;padding:0}.notas li{font-size:12px;color:var(--muted);padding:2px 0}
+.conc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.aplicados{background:#ecfeff;border:1px solid #a5f3fc;border-radius:8px;padding:8px 12px;margin-bottom:12px}
+.conc-acts{display:flex;gap:10px;flex-wrap:wrap}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:#fff;border-radius:14px;padding:20px;width:min(460px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+.modal h3{margin:0 0 14px}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:12px;color:var(--muted)}
+.fld input,.fld select,.fld textarea{color:var(--ink)}
+.fld textarea{min-height:64px;resize:vertical}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.3s;z-index:60;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.t-ok{background:var(--ok)}.toast.t-error{background:var(--bad)}.toast.t-warn{background:var(--warn)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<!-- módulos SIGEM (inline, build reproducible) -->
+<script data-module="src/constants.js">
+/**
+ * SIGEM · Catálogos y constantes del dominio (§5 de la especificación).
+ *
+ * Módulo de datos puros, sin estado ni dependencias. Funciona en Node
+ * (module.exports) y en navegador (global SIGEM.Constants), de modo que el
+ * mismo archivo sirve para las pruebas y para el build de un único HTML.
+ */
+;(function (root, factory) {
+  'use strict';
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.SIGEM = root.SIGEM || {};
+    root.SIGEM.Constants = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // Versión del esquema de datos persistido (para migraciones, §9).
+  var SCHEMA_VERSION = 1;
+
+  var MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+  // Etiquetas EXACTAS de los tipos de evento (§5). Se usan como valor en datos.
+  var TIPOS_EVENTO = {
+    SOLICITUD: 'Solicitud de trabajo',
+    VISITA: 'Visita técnica',
+    OC: 'Orden de Compra',
+    ENVIO: 'Envío a servicio técnico',
+    RECEPCION: 'Recepción',
+    REPARACION: 'Reparación',
+    MP: 'Mantención preventiva'
+  };
+  var TIPOS_EVENTO_LIST = [
+    TIPOS_EVENTO.SOLICITUD, TIPOS_EVENTO.VISITA, TIPOS_EVENTO.OC,
+    TIPOS_EVENTO.ENVIO, TIPOS_EVENTO.RECEPCION, TIPOS_EVENTO.REPARACION, TIPOS_EVENTO.MP
+  ];
+
+  var RESULTADOS_MP = ['Si', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'FS', 'NU', 'Baja', 'No'];
+
+  // Causales C1–C8: descripción y si obligan a reprogramar dentro de 30 días.
+  var CAUSALES = {
+    C1: { desc: 'Imposibilidad de desocupar el equipo del paciente', reprog30: true },
+    C2: { desc: 'Equipo en servicio técnico', reprog30: false },
+    C3: { desc: 'Equipo no operativo, espera de repuestos/accesorios', reprog30: false },
+    C4: { desc: 'Equipo en préstamo a otro hospital', reprog30: false },
+    C5: { desc: 'No disponibilidad de HH funcionario (carga laboral)', reprog30: true },
+    C6: { desc: 'No disponibilidad de servicio técnico externo', reprog30: true },
+    C7: { desc: 'Ausencia funcionario > 15 días', reprog30: true },
+    C8: { desc: 'Contingencia hospitalaria', reprog30: true }
+  };
+
+  var ESTADOS = {
+    DESCONOCIDO: 'desconocido',
+    OPERATIVO: 'operativo',
+    NO_OPERATIVO: 'no_operativo',
+    EN_ST: 'en_servicio_tecnico',
+    BAJA: 'baja'
+  };
+  var ESTADOS_LIST = [ESTADOS.DESCONOCIDO, ESTADOS.OPERATIVO, ESTADOS.NO_OPERATIVO, ESTADOS.EN_ST, ESTADOS.BAJA];
+
+  // resultado MP -> estado del equipo (null = no cambia el estado).
+  // "Si" se maneja aparte (operativo, salvo indicación "no operativo").
+  // C1, C4–C8 y "No" no cambian el estado.
+  var MAPA_CAUSAL_ESTADO = {
+    C2: ESTADOS.EN_ST,
+    C3: ESTADOS.NO_OPERATIVO,
+    FS: ESTADOS.NO_OPERATIVO,
+    NU: ESTADOS.NO_OPERATIVO,
+    Baja: ESTADOS.BAJA
+  };
+
+  // evento.estado (texto con espacios, §4) -> estado enum del equipo.
+  var ESTADO_EVENTO_A_ENUM = {
+    'operativo': ESTADOS.OPERATIVO,
+    'no operativo': ESTADOS.NO_OPERATIVO,
+    'en servicio técnico': ESTADOS.EN_ST,
+    'en servicio tecnico': ESTADOS.EN_ST,
+    'baja': ESTADOS.BAJA
+  };
+  var ENUM_A_ESTADO_EVENTO = {};
+  ENUM_A_ESTADO_EVENTO[ESTADOS.OPERATIVO] = 'operativo';
+  ENUM_A_ESTADO_EVENTO[ESTADOS.NO_OPERATIVO] = 'no operativo';
+  ENUM_A_ESTADO_EVENTO[ESTADOS.EN_ST] = 'en servicio técnico';
+  ENUM_A_ESTADO_EVENTO[ESTADOS.BAJA] = 'baja';
+
+  var SUBESTADOS_NO_OP = ['esperando_visita_tecnica', 'esperando_cotizacion', 'esperando_OC', 'esperando_repuestos', 'en_reparacion_interna', 'otro'];
+  var SUBESTADOS_ST = ['enviado', 'cotizacion_pendiente', 'OC_emitida', 'en_reparacion_externa', 'despachado_de_regreso'];
+
+  var TIPO_PENDIENTE = ['documento_faltante', 'firma_faltante', 'reprogramacion', 'recomendacion_tecnica', 'pauta_monitoreo', 'gestion_general', 'seguimiento'];
+
+  // Códigos de programación que cuentan como "programado" (§5).
+  var CODIGOS_PROG = ['X', 'R', 'RA', 'PM'];
+
+  var ESTADO_PENDIENTE = { NO_INICIADO: 'no_iniciado', EN_PROCESO: 'en_proceso', CERRADO: 'cerrado' };
+  var ESTADO_TAREA = { ABIERTO: 'abierto', CERRADO: 'cerrado' };
+  var ESTADO_CICLO = { ABIERTO: 'abierto', CERRADO: 'cerrado', ANULADO: 'anulado' };
+
+  var TIPO_CONFLICTO = { NUEVO: 'equipo_nuevo', FALTANTE: 'equipo_faltante', MP_DIF: 'mp_diferencia' };
+  var ESTADO_CONFLICTO = {
+    PENDIENTE: 'pendiente', POSPUESTO: 'pospuesto',
+    RES_MAESTRO: 'resuelto_maestro', RES_MANUAL: 'resuelto_manual', RES_PROGRAMA: 'resuelto_programa'
+  };
+  var ACCION_CONFLICTO = { ACEPTAR: 'aceptar_maestro', MANUAL: 'manual', MANTENER: 'mantener_programa', POSPONER: 'posponer' };
+
+  var ORIGEN_PENDIENTE = { MANUAL: 'manual', AUTO: 'auto_mp_causal' };
+
+  // Lista cerrada de ejecutores (personas). El seed puede ampliarla.
+  var EJECUTORES = [
+    'Juan Pérez', 'María González', 'Pedro Soto', 'Carla Muñoz',
+    'Diego Rojas', 'Francisca Díaz', 'Servicio Técnico Externo'
+  ];
+
+  return {
+    SCHEMA_VERSION: SCHEMA_VERSION,
+    MESES: MESES,
+    TIPOS_EVENTO: TIPOS_EVENTO,
+    TIPOS_EVENTO_LIST: TIPOS_EVENTO_LIST,
+    RESULTADOS_MP: RESULTADOS_MP,
+    CAUSALES: CAUSALES,
+    ESTADOS: ESTADOS,
+    ESTADOS_LIST: ESTADOS_LIST,
+    MAPA_CAUSAL_ESTADO: MAPA_CAUSAL_ESTADO,
+    ESTADO_EVENTO_A_ENUM: ESTADO_EVENTO_A_ENUM,
+    ENUM_A_ESTADO_EVENTO: ENUM_A_ESTADO_EVENTO,
+    SUBESTADOS_NO_OP: SUBESTADOS_NO_OP,
+    SUBESTADOS_ST: SUBESTADOS_ST,
+    TIPO_PENDIENTE: TIPO_PENDIENTE,
+    CODIGOS_PROG: CODIGOS_PROG,
+    ESTADO_PENDIENTE: ESTADO_PENDIENTE,
+    ESTADO_TAREA: ESTADO_TAREA,
+    ESTADO_CICLO: ESTADO_CICLO,
+    TIPO_CONFLICTO: TIPO_CONFLICTO,
+    ESTADO_CONFLICTO: ESTADO_CONFLICTO,
+    ACCION_CONFLICTO: ACCION_CONFLICTO,
+    ORIGEN_PENDIENTE: ORIGEN_PENDIENTE,
+    EJECUTORES: EJECUTORES
+  };
+});
+
+</script>
+<script data-module="src/util.js">
+/**
+ * SIGEM · Utilidades puras (fechas, normalización, clonado, orden).
+ *
+ * Fechas como texto local "AAAA-MM-DD"; marcas de tiempo como ISO 8601 (§4).
+ * Sin estado ni dependencias. Node + navegador.
+ */
+;(function (root, factory) {
+  'use strict';
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.SIGEM = root.SIGEM || {};
+    root.SIGEM.Util = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  /** Date -> "AAAA-MM-DD" en hora local. */
+  function fechaLocal(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  /** Hoy como "AAAA-MM-DD". */
+  function hoy() { return fechaLocal(new Date()); }
+
+  /** Marca de tiempo ISO 8601. */
+  function nowISO(d) { return (d || new Date()).toISOString(); }
+
+  /** "AAAA-MM-DD" -> Date local (medianoche). Acepta Date directo. */
+  function parseFecha(s) {
+    if (s instanceof Date) return s;
+    if (typeof s !== 'string') return null;
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+
+  /** Suma n días a una fecha "AAAA-MM-DD" y devuelve texto. */
+  function addDays(fecha, n) {
+    var d = parseFecha(fecha);
+    if (!d) return null;
+    d.setDate(d.getDate() + n);
+    return fechaLocal(d);
+  }
+
+  /** Índice de mes 0..11 a partir de una fecha. -1 si inválida. */
+  function mesIndex(fecha) {
+    var d = parseFecha(fecha);
+    return d ? d.getMonth() : -1;
+  }
+
+  /** Código de mes (Ene..Dic) a partir de una fecha. */
+  function mesCode(fecha) {
+    var i = mesIndex(fecha);
+    return i >= 0 ? MESES[i] : null;
+  }
+
+  /** Código del mes siguiente (con vuelta de Dic -> Ene). */
+  function nextMesCode(mes) {
+    var i = MESES.indexOf(mes);
+    if (i < 0) return null;
+    return MESES[(i + 1) % 12];
+  }
+
+  function mesCodeFromIndex(i) { return MESES[((i % 12) + 12) % 12]; }
+
+  function yearOf(fecha) {
+    var d = parseFecha(fecha);
+    return d ? d.getFullYear() : null;
+  }
+
+  /** Normaliza cualquier valor a texto recortado ('' para null/undefined). */
+  function norm(v) {
+    if (v === null || v === undefined) return '';
+    if (typeof v === 'number') return String(v);
+    return String(v).trim();
+  }
+
+  /** Normaliza a texto o null (cadena vacía -> null). */
+  function normOrNull(v) {
+    var s = norm(v);
+    return s === '' ? null : s;
+  }
+
+  /** Clon profundo. */
+  function clone(o) {
+    if (o === undefined || o === null) return o;
+    if (typeof structuredClone === 'function') {
+      try { return structuredClone(o); } catch (e) { /* fallback */ }
+    }
+    return JSON.parse(JSON.stringify(o));
+  }
+
+  function cmp(a, b) { return a < b ? -1 : (a > b ? 1 : 0); }
+
+  /** Orden cronológico estable por fecha y luego por ts (creación). */
+  function cmpFechaTs(a, b) {
+    var c = cmp(a.fecha || '', b.fecha || '');
+    if (c) return c;
+    return cmp(a.ts || '', b.ts || '');
+  }
+
+  function isProgCode(code) {
+    return ['X', 'R', 'RA', 'PM'].indexOf(norm(code)) >= 0;
+  }
+
+  return {
+    MESES: MESES,
+    pad2: pad2,
+    fechaLocal: fechaLocal,
+    hoy: hoy,
+    nowISO: nowISO,
+    parseFecha: parseFecha,
+    addDays: addDays,
+    mesIndex: mesIndex,
+    mesCode: mesCode,
+    nextMesCode: nextMesCode,
+    mesCodeFromIndex: mesCodeFromIndex,
+    yearOf: yearOf,
+    norm: norm,
+    normOrNull: normOrNull,
+    clone: clone,
+    cmp: cmp,
+    cmpFechaTs: cmpFechaTs,
+    isProgCode: isProgCode
+  };
+});
+
+</script>
+<script data-module="src/lzstring.js">
+/**
+ * LZString (Pieroxy, licencia MIT) — compresión sin dependencias de red.
+ * Se usa para persistir el estado comprimido con prefijo "LZv1:" (§9).
+ * Incluye las variantes base64 (para el backend / dataB64) y UTF-16.
+ */
+;(function (root, factory) {
+  'use strict';
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.SIGEM = root.SIGEM || {};
+    root.SIGEM.LZString = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var f = String.fromCharCode;
+  var keyStrBase64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
+  var baseReverseDic = {};
+
+  function getBaseValue(alphabet, character) {
+    if (!baseReverseDic[alphabet]) {
+      baseReverseDic[alphabet] = {};
+      for (var i = 0; i < alphabet.length; i++) {
+        baseReverseDic[alphabet][alphabet.charAt(i)] = i;
+      }
+    }
+    return baseReverseDic[alphabet][character];
+  }
+
+  var LZString = {
+    compressToBase64: function (input) {
+      if (input == null) return '';
+      var res = LZString._compress(input, 6, function (a) { return keyStrBase64.charAt(a); });
+      switch (res.length % 4) {
+        default:
+        case 0: return res;
+        case 1: return res + '===';
+        case 2: return res + '==';
+        case 3: return res + '=';
+      }
+    },
+
+    decompressFromBase64: function (input) {
+      if (input == null) return '';
+      if (input === '') return null;
+      return LZString._decompress(input.length, 32, function (index) {
+        return getBaseValue(keyStrBase64, input.charAt(index));
+      });
+    },
+
+    compressToUTF16: function (input) {
+      if (input == null) return '';
+      return LZString._compress(input, 15, function (a) { return f(a + 32); }) + ' ';
+    },
+
+    decompressFromUTF16: function (compressed) {
+      if (compressed == null) return '';
+      if (compressed === '') return null;
+      return LZString._decompress(compressed.length, 16384, function (index) {
+        return compressed.charCodeAt(index) - 32;
+      });
+    },
+
+    compress: function (uncompressed) {
+      return LZString._compress(uncompressed, 16, function (a) { return f(a); });
+    },
+
+    decompress: function (compressed) {
+      if (compressed == null) return '';
+      if (compressed === '') return null;
+      return LZString._decompress(compressed.length, 32768, function (index) {
+        return compressed.charCodeAt(index);
+      });
+    },
+
+    _compress: function (uncompressed, bitsPerChar, getCharFromInt) {
+      if (uncompressed == null) return '';
+      var i, value,
+        context_dictionary = {},
+        context_dictionaryToCreate = {},
+        context_c = '',
+        context_wc = '',
+        context_w = '',
+        context_enlargeIn = 2,
+        context_dictSize = 3,
+        context_numBits = 2,
+        context_data = [],
+        context_data_val = 0,
+        context_data_position = 0,
+        ii;
+
+      for (ii = 0; ii < uncompressed.length; ii += 1) {
+        context_c = uncompressed.charAt(ii);
+        if (!Object.prototype.hasOwnProperty.call(context_dictionary, context_c)) {
+          context_dictionary[context_c] = context_dictSize++;
+          context_dictionaryToCreate[context_c] = true;
+        }
+
+        context_wc = context_w + context_c;
+        if (Object.prototype.hasOwnProperty.call(context_dictionary, context_wc)) {
+          context_w = context_wc;
+        } else {
+          if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+            if (context_w.charCodeAt(0) < 256) {
+              for (i = 0; i < context_numBits; i++) {
+                context_data_val = (context_data_val << 1);
+                if (context_data_position == bitsPerChar - 1) {
+                  context_data_position = 0;
+                  context_data.push(getCharFromInt(context_data_val));
+                  context_data_val = 0;
+                } else {
+                  context_data_position++;
+                }
+              }
+              value = context_w.charCodeAt(0);
+              for (i = 0; i < 8; i++) {
+                context_data_val = (context_data_val << 1) | (value & 1);
+                if (context_data_position == bitsPerChar - 1) {
+                  context_data_position = 0;
+                  context_data.push(getCharFromInt(context_data_val));
+                  context_data_val = 0;
+                } else {
+                  context_data_position++;
+                }
+                value = value >> 1;
+              }
+            } else {
+              value = 1;
+              for (i = 0; i < context_numBits; i++) {
+                context_data_val = (context_data_val << 1) | value;
+                if (context_data_position == bitsPerChar - 1) {
+                  context_data_position = 0;
+                  context_data.push(getCharFromInt(context_data_val));
+                  context_data_val = 0;
+                } else {
+                  context_data_position++;
+                }
+                value = 0;
+              }
+              value = context_w.charCodeAt(0);
+              for (i = 0; i < 16; i++) {
+                context_data_val = (context_data_val << 1) | (value & 1);
+                if (context_data_position == bitsPerChar - 1) {
+                  context_data_position = 0;
+                  context_data.push(getCharFromInt(context_data_val));
+                  context_data_val = 0;
+                } else {
+                  context_data_position++;
+                }
+                value = value >> 1;
+              }
+            }
+            context_enlargeIn--;
+            if (context_enlargeIn == 0) {
+              context_enlargeIn = Math.pow(2, context_numBits);
+              context_numBits++;
+            }
+            delete context_dictionaryToCreate[context_w];
+          } else {
+            value = context_dictionary[context_w];
+            for (i = 0; i < context_numBits; i++) {
+              context_data_val = (context_data_val << 1) | (value & 1);
+              if (context_data_position == bitsPerChar - 1) {
+                context_data_position = 0;
+                context_data.push(getCharFromInt(context_data_val));
+                context_data_val = 0;
+              } else {
+                context_data_position++;
+              }
+              value = value >> 1;
+            }
+          }
+          context_enlargeIn--;
+          if (context_enlargeIn == 0) {
+            context_enlargeIn = Math.pow(2, context_numBits);
+            context_numBits++;
+          }
+          context_dictionary[context_wc] = context_dictSize++;
+          context_w = String(context_c);
+        }
+      }
+
+      if (context_w !== '') {
+        if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+          if (context_w.charCodeAt(0) < 256) {
+            for (i = 0; i < context_numBits; i++) {
+              context_data_val = (context_data_val << 1);
+              if (context_data_position == bitsPerChar - 1) {
+                context_data_position = 0;
+                context_data.push(getCharFromInt(context_data_val));
+                context_data_val = 0;
+              } else {
+                context_data_position++;
+              }
+            }
+            value = context_w.charCodeAt(0);
+            for (i = 0; i < 8; i++) {
+              context_data_val = (context_data_val << 1) | (value & 1);
+              if (context_data_position == bitsPerChar - 1) {
+                context_data_position = 0;
+                context_data.push(getCharFromInt(context_data_val));
+                context_data_val = 0;
+              } else {
+                context_data_position++;
+              }
+              value = value >> 1;
+            }
+          } else {
+            value = 1;
+            for (i = 0; i < context_numBits; i++) {
+              context_data_val = (context_data_val << 1) | value;
+              if (context_data_position == bitsPerChar - 1) {
+                context_data_position = 0;
+                context_data.push(getCharFromInt(context_data_val));
+                context_data_val = 0;
+              } else {
+                context_data_position++;
+              }
+              value = 0;
+            }
+            value = context_w.charCodeAt(0);
+            for (i = 0; i < 16; i++) {
+              context_data_val = (context_data_val << 1) | (value & 1);
+              if (context_data_position == bitsPerChar - 1) {
+                context_data_position = 0;
+                context_data.push(getCharFromInt(context_data_val));
+                context_data_val = 0;
+              } else {
+                context_data_position++;
+              }
+              value = value >> 1;
+            }
+          }
+          context_enlargeIn--;
+          if (context_enlargeIn == 0) {
+            context_enlargeIn = Math.pow(2, context_numBits);
+            context_numBits++;
+          }
+          delete context_dictionaryToCreate[context_w];
+        } else {
+          value = context_dictionary[context_w];
+          for (i = 0; i < context_numBits; i++) {
+            context_data_val = (context_data_val << 1) | (value & 1);
+            if (context_data_position == bitsPerChar - 1) {
+              context_data_position = 0;
+              context_data.push(getCharFromInt(context_data_val));
+              context_data_val = 0;
+            } else {
+              context_data_position++;
+            }
+            value = value >> 1;
+          }
+        }
+        context_enlargeIn--;
+        if (context_enlargeIn == 0) {
+          context_enlargeIn = Math.pow(2, context_numBits);
+          context_numBits++;
+        }
+      }
+
+      value = 2;
+      for (i = 0; i < context_numBits; i++) {
+        context_data_val = (context_data_val << 1) | (value & 1);
+        if (context_data_position == bitsPerChar - 1) {
+          context_data_position = 0;
+          context_data.push(getCharFromInt(context_data_val));
+          context_data_val = 0;
+        } else {
+          context_data_position++;
+        }
+        value = value >> 1;
+      }
+
+      while (true) {
+        context_data_val = (context_data_val << 1);
+        if (context_data_position == bitsPerChar - 1) {
+          context_data.push(getCharFromInt(context_data_val));
+          break;
+        } else {
+          context_data_position++;
+        }
+      }
+      return context_data.join('');
+    },
+
+    _decompress: function (length, resetValue, getNextValue) {
+      var dictionary = [],
+        enlargeIn = 4,
+        dictSize = 4,
+        numBits = 3,
+        entry = '',
+        result = [],
+        i,
+        w,
+        bits, resb, maxpower, power,
+        c,
+        data = { val: getNextValue(0), position: resetValue, index: 1 };
+
+      for (i = 0; i < 3; i += 1) {
+        dictionary[i] = i;
+      }
+
+      bits = 0;
+      maxpower = Math.pow(2, 2);
+      power = 1;
+      while (power != maxpower) {
+        resb = data.val & data.position;
+        data.position >>= 1;
+        if (data.position == 0) {
+          data.position = resetValue;
+          data.val = getNextValue(data.index++);
+        }
+        bits |= (resb > 0 ? 1 : 0) * power;
+        power <<= 1;
+      }
+
+      switch (bits) {
+        case 0:
+          bits = 0;
+          maxpower = Math.pow(2, 8);
+          power = 1;
+          while (power != maxpower) {
+            resb = data.val & data.position;
+            data.position >>= 1;
+            if (data.position == 0) {
+              data.position = resetValue;
+              data.val = getNextValue(data.index++);
+            }
+            bits |= (resb > 0 ? 1 : 0) * power;
+            power <<= 1;
+          }
+          c = f(bits);
+          break;
+        case 1:
+          bits = 0;
+          maxpower = Math.pow(2, 16);
+          power = 1;
+          while (power != maxpower) {
+            resb = data.val & data.position;
+            data.position >>= 1;
+            if (data.position == 0) {
+              data.position = resetValue;
+              data.val = getNextValue(data.index++);
+            }
+            bits |= (resb > 0 ? 1 : 0) * power;
+            power <<= 1;
+          }
+          c = f(bits);
+          break;
+        case 2:
+          return '';
+      }
+      dictionary[3] = c;
+      w = c;
+      result.push(c);
+      while (true) {
+        if (data.index > length) {
+          return '';
+        }
+
+        bits = 0;
+        maxpower = Math.pow(2, numBits);
+        power = 1;
+        while (power != maxpower) {
+          resb = data.val & data.position;
+          data.position >>= 1;
+          if (data.position == 0) {
+            data.position = resetValue;
+            data.val = getNextValue(data.index++);
+          }
+          bits |= (resb > 0 ? 1 : 0) * power;
+          power <<= 1;
+        }
+
+        switch (c = bits) {
+          case 0:
+            bits = 0;
+            maxpower = Math.pow(2, 8);
+            power = 1;
+            while (power != maxpower) {
+              resb = data.val & data.position;
+              data.position >>= 1;
+              if (data.position == 0) {
+                data.position = resetValue;
+                data.val = getNextValue(data.index++);
+              }
+              bits |= (resb > 0 ? 1 : 0) * power;
+              power <<= 1;
+            }
+            dictionary[dictSize++] = f(bits);
+            c = dictSize - 1;
+            enlargeIn--;
+            break;
+          case 1:
+            bits = 0;
+            maxpower = Math.pow(2, 16);
+            power = 1;
+            while (power != maxpower) {
+              resb = data.val & data.position;
+              data.position >>= 1;
+              if (data.position == 0) {
+                data.position = resetValue;
+                data.val = getNextValue(data.index++);
+              }
+              bits |= (resb > 0 ? 1 : 0) * power;
+              power <<= 1;
+            }
+            dictionary[dictSize++] = f(bits);
+            c = dictSize - 1;
+            enlargeIn--;
+            break;
+          case 2:
+            return result.join('');
+        }
+
+        if (enlargeIn == 0) {
+          enlargeIn = Math.pow(2, numBits);
+          numBits++;
+        }
+
+        if (dictionary[c]) {
+          entry = dictionary[c];
+        } else {
+          if (c === dictSize) {
+            entry = w + w.charAt(0);
+          } else {
+            return null;
+          }
+        }
+        result.push(entry);
+
+        dictionary[dictSize++] = w + entry.charAt(0);
+        enlargeIn--;
+
+        w = entry;
+
+        if (enlargeIn == 0) {
+          enlargeIn = Math.pow(2, numBits);
+          numBits++;
+        }
+      }
+    }
+  };
+
+  return LZString;
+});
+
+</script>
+<script data-module="src/xlsx.js">
+/**
+ * SIGEM · Lectura/escritura mínima de XLSX, sin dependencias de red.
+ *
+ *  - parse(bytes)  -> { sheets: { nombre: { rows: [[celdas...]] } }, order: [] }
+ *  - build(sheets) -> Uint8Array (.xlsx con entradas ZIP «stored», sin comprimir)
+ *
+ * Para leer el maestro hace falta INFLATE (las celdas vienen deflactadas):
+ *   · En Node se usa zlib.inflateRawSync.
+ *   · En navegador (build de un HTML) se usa «tiny-inflate» incluido aquí.
+ * Para escribir se usan entradas ZIP método 0 (stored) con CRC32, válidas en
+ * cualquier lector de hojas de cálculo, evitando implementar DEFLATE.
+ */
+;(function (root, factory) {
+  'use strict';
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.SIGEM = root.SIGEM || {};
+    root.SIGEM.Xlsx = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // ---------- tiny-inflate (Joergen Ibsen / Devon Govett, MIT) -------
+  function Tree() { this.table = new Uint16Array(16); this.trans = new Uint16Array(288); }
+  function Data(source, dest) {
+    this.s = source; this.i = 0; this.t = 0; this.bitcount = 0;
+    this.dest = dest; this.destLen = 0; this.ltree = new Tree(); this.dtree = new Tree();
+  }
+  var sltree = new Tree(), sdtree = new Tree();
+  var length_bits = new Uint8Array(30), length_base = new Uint16Array(30);
+  var dist_bits = new Uint8Array(30), dist_base = new Uint16Array(30);
+  var clcidx = new Uint8Array([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]);
+  var code_tree = new Tree(), lengths = new Uint8Array(288 + 32), offs = new Uint16Array(16);
+
+  function build_bits_base(bits, base, delta, first) {
+    var i, sum;
+    for (i = 0; i < delta; ++i) bits[i] = 0;
+    for (i = 0; i < 30 - delta; ++i) bits[i + delta] = i / delta | 0;
+    for (sum = first, i = 0; i < 30; ++i) { base[i] = sum; sum += 1 << bits[i]; }
+  }
+  function build_fixed_trees(lt, dt) {
+    var i;
+    for (i = 0; i < 7; ++i) lt.table[i] = 0;
+    lt.table[7] = 24; lt.table[8] = 152; lt.table[9] = 112;
+    for (i = 0; i < 24; ++i) lt.trans[i] = 256 + i;
+    for (i = 0; i < 144; ++i) lt.trans[24 + i] = i;
+    for (i = 0; i < 8; ++i) lt.trans[24 + 144 + i] = 280 + i;
+    for (i = 0; i < 112; ++i) lt.trans[24 + 144 + 8 + i] = 144 + i;
+    for (i = 0; i < 5; ++i) dt.table[i] = 0;
+    dt.table[5] = 32;
+    for (i = 0; i < 32; ++i) dt.trans[i] = i;
+  }
+  function build_tree(t, lens, off, num) {
+    var i, sum;
+    for (i = 0; i < 16; ++i) t.table[i] = 0;
+    for (i = 0; i < num; ++i) t.table[lens[off + i]]++;
+    t.table[0] = 0;
+    for (sum = 0, i = 0; i < 16; ++i) { offs[i] = sum; sum += t.table[i]; }
+    for (i = 0; i < num; ++i) if (lens[off + i]) t.trans[offs[lens[off + i]]++] = i;
+  }
+  function getbit(d) {
+    if (!d.bitcount--) { d.t = d.s[d.i++]; d.bitcount = 7; }
+    var bit = d.t & 1; d.t >>>= 1; return bit;
+  }
+  function read_bits(d, num, base) {
+    if (!num) return base;
+    while (d.bitcount < 24) { d.t |= d.s[d.i++] << d.bitcount; d.bitcount += 8; }
+    var val = d.t & (0xffff >>> (16 - num));
+    d.t >>>= num; d.bitcount -= num; return val + base;
+  }
+  function decode_symbol(d, t) {
+    while (d.bitcount < 24) { d.t |= d.s[d.i++] << d.bitcount; d.bitcount += 8; }
+    var sum = 0, cur = 0, len = 0, tag = d.t;
+    do { cur = 2 * cur + (tag & 1); tag >>>= 1; ++len; sum += t.table[len]; cur -= t.table[len]; } while (cur >= 0);
+    d.t = tag; d.bitcount -= len; return t.trans[sum + cur];
+  }
+  function decode_trees(d, lt, dt) {
+    var hlit, hdist, hclen, i, num, length;
+    hlit = read_bits(d, 5, 257); hdist = read_bits(d, 5, 1); hclen = read_bits(d, 4, 4);
+    for (i = 0; i < 19; ++i) lengths[i] = 0;
+    for (i = 0; i < hclen; ++i) lengths[clcidx[i]] = read_bits(d, 3, 0);
+    build_tree(code_tree, lengths, 0, 19);
+    for (num = 0; num < hlit + hdist;) {
+      var sym = decode_symbol(d, code_tree);
+      switch (sym) {
+        case 16: var prev = lengths[num - 1]; for (length = read_bits(d, 2, 3); length; --length) lengths[num++] = prev; break;
+        case 17: for (length = read_bits(d, 3, 3); length; --length) lengths[num++] = 0; break;
+        case 18: for (length = read_bits(d, 7, 11); length; --length) lengths[num++] = 0; break;
+        default: lengths[num++] = sym; break;
+      }
+    }
+    build_tree(lt, lengths, 0, hlit);
+    build_tree(dt, lengths, hlit, hdist);
+  }
+  function inflate_block(d, lt, dt) {
+    while (1) {
+      var sym = decode_symbol(d, lt);
+      if (sym === 256) return;
+      if (sym < 256) { d.dest[d.destLen++] = sym; }
+      else {
+        var length, dist, off, i;
+        sym -= 257;
+        length = read_bits(d, length_bits[sym], length_base[sym]);
+        dist = decode_symbol(d, dt);
+        off = d.destLen - read_bits(d, dist_bits[dist], dist_base[dist]);
+        for (i = off; i < off + length; ++i) d.dest[d.destLen++] = d.dest[i];
+      }
+    }
+  }
+  function inflate_uncompressed(d) {
+    var length, invlength;
+    while (d.bitcount > 8) { d.i--; d.bitcount -= 8; }
+    length = d.s[d.i + 1]; length = 256 * length + d.s[d.i];
+    invlength = d.s[d.i + 3]; invlength = 256 * invlength + d.s[d.i + 2];
+    if (length !== (~invlength & 0x0000ffff)) throw new Error('inflate: bloque stored corrupto');
+    d.i += 4;
+    for (var i = length; i; --i) d.dest[d.destLen++] = d.s[d.i++];
+    d.bitcount = 0;
+  }
+  function tinfUncompress(source, dest) {
+    var d = new Data(source, dest), bfinal, btype;
+    do {
+      bfinal = getbit(d);
+      btype = read_bits(d, 2, 0);
+      if (btype === 0) inflate_uncompressed(d);
+      else if (btype === 1) inflate_block(d, sltree, sdtree);
+      else if (btype === 2) { decode_trees(d, d.ltree, d.dtree); inflate_block(d, d.ltree, d.dtree); }
+      else throw new Error('inflate: tipo de bloque no válido');
+    } while (!bfinal);
+    return d.destLen < d.dest.length ? d.dest.subarray(0, d.destLen) : d.dest;
+  }
+  build_fixed_trees(sltree, sdtree);
+  build_bits_base(length_bits, length_base, 4, 3);
+  build_bits_base(dist_bits, dist_base, 2, 1);
+  length_bits[28] = 0; length_base[28] = 258;
+
+  function inflateRaw(comp, size, forceTinf) {
+    if (!forceTinf && typeof require !== 'undefined') {
+      try { return new Uint8Array(require('zlib').inflateRawSync(Buffer.from(comp))); } catch (e) { /* fallback tinf */ }
+    }
+    return tinfUncompress(comp, new Uint8Array(size));
+  }
+
+  // ---------- helpers de bytes / texto -------------------------------
+  function toBytes(input) {
+    if (input instanceof Uint8Array) return input;
+    if (typeof ArrayBuffer !== 'undefined' && input instanceof ArrayBuffer) return new Uint8Array(input);
+    if (input && input.buffer instanceof ArrayBuffer) return new Uint8Array(input.buffer, input.byteOffset || 0, input.byteLength);
+    if (typeof Buffer !== 'undefined' && Buffer.isBuffer(input)) return new Uint8Array(input);
+    throw new Error('xlsx: entrada no reconocida (use ArrayBuffer/Uint8Array/Buffer)');
+  }
+  function u16(b, p) { return b[p] | (b[p + 1] << 8); }
+  function u32(b, p) { return (b[p] | (b[p + 1] << 8) | (b[p + 2] << 16) | (b[p + 3] << 24)) >>> 0; }
+
+  var _dec = (typeof TextDecoder !== 'undefined') ? new TextDecoder('utf-8') : null;
+  var _enc = (typeof TextEncoder !== 'undefined') ? new TextEncoder() : null;
+  function bytesToStr(bytes, start, len) {
+    var sub = (start !== undefined) ? bytes.subarray(start, start + len) : bytes;
+    if (_dec) return _dec.decode(sub);
+    var s = '';
+    for (var i = 0; i < sub.length; i++) s += String.fromCharCode(sub[i]);
+    try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
+  }
+  function strToBytes(str) {
+    if (_enc) return _enc.encode(str);
+    var utf8 = unescape(encodeURIComponent(str));
+    var out = new Uint8Array(utf8.length);
+    for (var i = 0; i < utf8.length; i++) out[i] = utf8.charCodeAt(i);
+    return out;
+  }
+
+  // ---------- ZIP: descompresión --------------------------------------
+  function unzip(bytes, forceTinf) {
+    var files = {}, i;
+    var eocd = -1;
+    for (i = bytes.length - 22; i >= 0; i--) {
+      if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x05 && bytes[i + 3] === 0x06) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('ZIP: no se encontró el EOCD');
+    var count = u16(bytes, eocd + 10);
+    var p = u32(bytes, eocd + 16);
+    for (var n = 0; n < count; n++) {
+      if (!(bytes[p] === 0x50 && bytes[p + 1] === 0x4b && bytes[p + 2] === 0x01 && bytes[p + 3] === 0x02)) break;
+      var method = u16(bytes, p + 10);
+      var compSize = u32(bytes, p + 20);
+      var uncompSize = u32(bytes, p + 24);
+      var nameLen = u16(bytes, p + 28);
+      var extraLen = u16(bytes, p + 30);
+      var commentLen = u16(bytes, p + 32);
+      var localOffset = u32(bytes, p + 42);
+      var name = bytesToStr(bytes, p + 46, nameLen);
+      var lNameLen = u16(bytes, localOffset + 26);
+      var lExtraLen = u16(bytes, localOffset + 28);
+      var dataStart = localOffset + 30 + lNameLen + lExtraLen;
+      var comp = bytes.subarray(dataStart, dataStart + compSize);
+      var content;
+      if (method === 0) content = comp.slice();
+      else if (method === 8) content = inflateRaw(comp, uncompSize, forceTinf);
+      else throw new Error('ZIP: método no soportado ' + method);
+      files[name] = content;
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+    return files;
+  }
+
+  // ---------- XML ----------------------------------------------------
+  function decodeXML(s) {
+    return s
+      .replace(/&#x([0-9a-fA-F]+);/g, function (_, h) { return String.fromCodePoint(parseInt(h, 16)); })
+      .replace(/&#(\d+);/g, function (_, d) { return String.fromCodePoint(parseInt(d, 10)); })
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+  }
+  function escapeXML(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+  function colIndex(ref) {
+    var m = ref.match(/^([A-Z]+)/); if (!m) return 0;
+    var s = m[1], n = 0;
+    for (var i = 0; i < s.length; i++) n = n * 26 + (s.charCodeAt(i) - 64);
+    return n - 1;
+  }
+  function colName(n) {
+    var s = ''; n = n + 1;
+    while (n > 0) { var r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  }
+
+  function parseShared(xml) {
+    var arr = [], m, re = /<si>([\s\S]*?)<\/si>/g;
+    while ((m = re.exec(xml))) {
+      var t = '', tm, tre = /<t[^>]*>([\s\S]*?)<\/t>/g;
+      while ((tm = tre.exec(m[1]))) t += decodeXML(tm[1]);
+      arr.push(t);
+    }
+    return arr;
+  }
+
+  function parseSheet(xml, shared) {
+    var rows = [], m, rowRe = /<row\b[^>]*>([\s\S]*?)<\/row>/g;
+    while ((m = rowRe.exec(xml))) {
+      var inner = m[1], cells = [], cm;
+      var cellRe = /<c\s+([^>\/]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+      while ((cm = cellRe.exec(inner))) {
+        var attrs = cm[1], body = cm[2] || '';
+        var refM = attrs.match(/r="([A-Z]+\d+)"/);
+        var ci = refM ? colIndex(refM[1]) : cells.length;
+        var tM = attrs.match(/t="([^"]+)"/);
+        var t = tM ? tM[1] : null;
+        var val = '', mm;
+        if (t === 'inlineStr') { mm = body.match(/<t[^>]*>([\s\S]*?)<\/t>/); val = mm ? decodeXML(mm[1]) : ''; }
+        else if (t === 's') { mm = body.match(/<v>([\s\S]*?)<\/v>/); val = mm ? (shared[parseInt(mm[1], 10)] || '') : ''; }
+        else if (t === 'str') { mm = body.match(/<t[^>]*>([\s\S]*?)<\/t>/) || body.match(/<v>([\s\S]*?)<\/v>/); val = mm ? decodeXML(mm[1]) : ''; }
+        else { mm = body.match(/<v>([\s\S]*?)<\/v>/); val = mm ? decodeXML(mm[1]) : ''; }
+        cells[ci] = val;
+      }
+      for (var k = 0; k < cells.length; k++) if (cells[k] === undefined) cells[k] = '';
+      rows.push(cells);
+    }
+    return rows;
+  }
+
+  function parseWorkbook(xml) {
+    var sheets = [], m, re = /<sheet\b([^>]*?)\/?>/g;
+    while ((m = re.exec(xml))) {
+      var a = m[1];
+      var name = (a.match(/name="([^"]*)"/) || [])[1];
+      var rid = (a.match(/r:id="([^"]*)"/) || [])[1];
+      if (name) sheets.push({ name: decodeXML(name), rid: rid });
+    }
+    return sheets;
+  }
+  function parseRels(xml) {
+    var map = {}, m, re = /<Relationship\b([^>]*?)\/?>/g;
+    while ((m = re.exec(xml))) {
+      var a = m[1];
+      var id = (a.match(/Id="([^"]*)"/) || [])[1];
+      var tgt = (a.match(/Target="([^"]*)"/) || [])[1];
+      if (id) map[id] = tgt;
+    }
+    return map;
+  }
+
+  function parse(input, opts) {
+    opts = opts || {};
+    var bytes = toBytes(input);
+    var files = unzip(bytes, opts.forceTinf);
+    var sharedXml = files['xl/sharedStrings.xml'] ? bytesToStr(files['xl/sharedStrings.xml']) : '';
+    var shared = sharedXml ? parseShared(sharedXml) : [];
+    var wbXml = files['xl/workbook.xml'] ? bytesToStr(files['xl/workbook.xml']) : '';
+    var relsXml = files['xl/_rels/workbook.xml.rels'] ? bytesToStr(files['xl/_rels/workbook.xml.rels']) : '';
+    var wbSheets = parseWorkbook(wbXml);
+    var rels = parseRels(relsXml);
+    var out = { sheets: {}, order: [] };
+    for (var i = 0; i < wbSheets.length; i++) {
+      var sh = wbSheets[i];
+      var target = rels[sh.rid];
+      var path;
+      if (target) { path = target.charAt(0) === '/' ? target.slice(1) : 'xl/' + target.replace(/^\.\//, ''); }
+      else { path = 'xl/worksheets/sheet' + (i + 1) + '.xml'; }
+      var sx = files[path] ? bytesToStr(files[path]) : '';
+      out.sheets[sh.name] = { rows: sx ? parseSheet(sx, shared) : [] };
+      out.order.push(sh.name);
+    }
+    return out;
+  }
+
+  // ---------- ZIP: escritura (stored) + CRC32 ------------------------
+  var crcTable = null;
+  function makeCrc() {
+    crcTable = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      crcTable[n] = c >>> 0;
+    }
+  }
+  function crc32(bytes) {
+    if (!crcTable) makeCrc();
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function zipStore(entries) {
+    var chunks = [], central = [], offset = 0, i;
+    for (i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      var nameBytes = strToBytes(e.name);
+      var crc = crc32(e.data);
+      var size = e.data.length;
+      var h = new Uint8Array(30 + nameBytes.length);
+      var dv = new DataView(h.buffer);
+      dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0, true);
+      dv.setUint16(8, 0, true); dv.setUint16(10, 0, true); dv.setUint16(12, 0x21, true);
+      dv.setUint32(14, crc, true); dv.setUint32(18, size, true); dv.setUint32(22, size, true);
+      dv.setUint16(26, nameBytes.length, true); dv.setUint16(28, 0, true);
+      h.set(nameBytes, 30);
+      chunks.push(h); chunks.push(e.data);
+      var ch = new Uint8Array(46 + nameBytes.length);
+      var cdv = new DataView(ch.buffer);
+      cdv.setUint32(0, 0x02014b50, true); cdv.setUint16(4, 20, true); cdv.setUint16(6, 20, true);
+      cdv.setUint16(8, 0, true); cdv.setUint16(10, 0, true); cdv.setUint16(12, 0, true); cdv.setUint16(14, 0x21, true);
+      cdv.setUint32(16, crc, true); cdv.setUint32(20, size, true); cdv.setUint32(24, size, true);
+      cdv.setUint16(28, nameBytes.length, true);
+      cdv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+      central.push(ch);
+      offset += h.length + e.data.length;
+    }
+    var centralStart = offset, centralSize = 0;
+    for (i = 0; i < central.length; i++) { chunks.push(central[i]); centralSize += central[i].length; }
+    var eocd = new Uint8Array(22), edv = new DataView(eocd.buffer);
+    edv.setUint32(0, 0x06054b50, true);
+    edv.setUint16(8, entries.length, true); edv.setUint16(10, entries.length, true);
+    edv.setUint32(12, centralSize, true); edv.setUint32(16, centralStart, true);
+    chunks.push(eocd);
+    var total = 0;
+    for (i = 0; i < chunks.length; i++) total += chunks[i].length;
+    var out = new Uint8Array(total), pos = 0;
+    for (i = 0; i < chunks.length; i++) { out.set(chunks[i], pos); pos += chunks[i].length; }
+    return out;
+  }
+
+  function buildSheetXml(s) {
+    var rows = s.rows || [];
+    var out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+    for (var r = 0; r < rows.length; r++) {
+      var rn = r + 1, row = rows[r] || [];
+      out += '<row r="' + rn + '">';
+      for (var c = 0; c < row.length; c++) {
+        var val = row[c];
+        if (val === null || val === undefined || val === '') continue;
+        out += '<c r="' + colName(c) + rn + '" t="inlineStr"><is><t xml:space="preserve">' + escapeXML(String(val)) + '</t></is></c>';
+      }
+      out += '</row>';
+    }
+    return out + '</sheetData></worksheet>';
+  }
+
+  function build(sheets) {
+    var entries = [], wbSheets = [], wsRels = [], overrides = [], i;
+    for (i = 0; i < sheets.length; i++) {
+      var s = sheets[i], idx = i + 1;
+      entries.push({ name: 'xl/worksheets/sheet' + idx + '.xml', data: strToBytes(buildSheetXml(s)) });
+      wbSheets.push('<sheet name="' + escapeXML(s.name) + '" sheetId="' + idx + '" state="' + (s.hidden ? 'hidden' : 'visible') + '" r:id="rId' + idx + '"/>');
+      wsRels.push('<Relationship Id="rId' + idx + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + idx + '.xml"/>');
+      overrides.push('<Override PartName="/xl/worksheets/sheet' + idx + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>');
+    }
+    var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      overrides.join('') + '</Types>';
+    var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+    var workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheets>' + wbSheets.join('') + '</sheets></workbook>';
+    var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + wsRels.join('') + '</Relationships>';
+    entries.unshift({ name: 'xl/_rels/workbook.xml.rels', data: strToBytes(wbRels) });
+    entries.unshift({ name: 'xl/workbook.xml', data: strToBytes(workbook) });
+    entries.unshift({ name: '_rels/.rels', data: strToBytes(rootRels) });
+    entries.unshift({ name: '[Content_Types].xml', data: strToBytes(contentTypes) });
+    return zipStore(entries);
+  }
+
+  return { parse: parse, build: build, _tinfUncompress: tinfUncompress, _crc32: crc32 };
+});
+
+</script>
+<script data-module="src/engine.js">
+/**
+ * SIGEM · Motor de negocio (sin DOM).
+ *
+ * Implementa el modelo de datos (§4), las reglas (§6), las operaciones (§7),
+ * la conciliación (§8) y mantiene los invariantes (§10).
+ *
+ * Principio rector (§2 «Determinismo»): el estado del equipo y la carta gantt
+ * NUNCA se escriben a mano; se RECALCULAN desde los eventos vigentes. Lo único
+ * imperativo son los pendientes (tienen ciclo de vida y seguimientos propios) y
+ * los campos manuales del ciclo correctivo.
+ *
+ * Se inyecta `ENV { storage, compressor, xlsx, clock }` y
+ * `UI { notify, confirm, prompt, onChange }`. Todo es opcional.
+ */
+;(function (root, factory) {
+  'use strict';
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = factory(require('./constants.js'), require('./util.js'));
+  } else {
+    root.SIGEM = root.SIGEM || {};
+    root.SIGEM.Engine = factory(root.SIGEM.Constants, root.SIGEM.Util);
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (C, U) {
+  'use strict';
+
+  var E = C.ESTADOS;
+  var T = C.TIPOS_EVENTO;
+  var EP = C.ESTADO_PENDIENTE;
+  var EC = C.ESTADO_CICLO;
+  var KEY_DATA = 'sigem:data';
+  var KEY_BACKUP = 'sigem:backup';
+
+  /** Estado vacío con todas las colecciones y contadores (§4). */
+  function nuevoEstado() {
+    return {
+      version: C.SCHEMA_VERSION,
+      equipos: [],
+      eventos: [],
+      ciclos: [],
+      pendientes: [],
+      tareas: [],
+      asignacionesMP: {},
+      conflictos: [],
+      contactos: [],
+      importaciones: [],
+      audit: [],
+      ejecutores: C.EJECUTORES.slice(),
+      counters: {
+        evento: 0, pend: 0, tarea: 0, ciclo: 0, audit: 0,
+        conflicto: 0, importacion: 0, contacto: 0, equipo: 0
+      },
+      prefs: {}
+    };
+  }
+
+  /** Memoria volátil que imita la API de localStorage (Node / pruebas). */
+  function memStorage() {
+    var m = {};
+    return {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; },
+      setItem: function (k, v) { m[k] = String(v); },
+      removeItem: function (k) { delete m[k]; }
+    };
+  }
+
+  // ====================================================================
+  // FÁBRICA DEL MOTOR
+  // ====================================================================
+  function createEngine(ENV, UI) {
+    ENV = ENV || {};
+    UI = UI || {};
+    var storage = ENV.storage || memStorage();
+    var compressor = ENV.compressor || null;
+    var xlsx = ENV.xlsx || null;
+    var clock = ENV.clock || { hoy: U.hoy, nowISO: U.nowISO };
+    var notify = UI.notify || function () {};
+    var confirmFn = UI.confirm || function () { return true; };
+    var onChange = UI.onChange || function () {};
+
+    var state = nuevoEstado();
+    var rev = 0;
+
+    function hoy() { return clock.hoy ? clock.hoy() : U.hoy(); }
+    function nowISO() { return clock.nowISO ? clock.nowISO() : U.nowISO(); }
+
+    // ---- identificadores y auditoría --------------------------------
+    function nextId(kind) {
+      state.counters[kind] = (state.counters[kind] || 0) + 1;
+      return state.counters[kind];
+    }
+    function audit(entidad, idEnt, campo, antes, despues) {
+      state.audit.push({
+        id: nextId('audit'), entidad: entidad, idEnt: idEnt, campo: campo,
+        valorAnterior: antes === undefined ? null : antes,
+        valorNuevo: despues === undefined ? null : despues,
+        usuario: (state.prefs && state.prefs.usuario) || 'sistema', ts: nowISO()
+      });
+    }
+
+    // ---- búsquedas --------------------------------------------------
+    function getEquipo(inv) {
+      for (var i = 0; i < state.equipos.length; i++) if (state.equipos[i].inv === inv) return state.equipos[i];
+      return null;
+    }
+    function getEvento(id) {
+      for (var i = 0; i < state.eventos.length; i++) if (state.eventos[i].id === id) return state.eventos[i];
+      return null;
+    }
+    function getPendiente(id) {
+      for (var i = 0; i < state.pendientes.length; i++) if (state.pendientes[i].id === id) return state.pendientes[i];
+      return null;
+    }
+    function getTarea(id) {
+      for (var i = 0; i < state.tareas.length; i++) if (state.tareas[i].id === id) return state.tareas[i];
+      return null;
+    }
+    function getConflicto(id) {
+      for (var i = 0; i < state.conflictos.length; i++) if (state.conflictos[i].id === id) return state.conflictos[i];
+      return null;
+    }
+    function eventosDe(inv) { return state.eventos.filter(function (e) { return e.inv === inv; }); }
+    function eventosVigentesDe(inv) { return state.eventos.filter(function (e) { return e.inv === inv && !e.anulado; }); }
+    function mpVigenteEnMes(inv, mes) {
+      var lst = eventosVigentesDe(inv).filter(function (e) { return e.tipo === T.MP && U.mesCode(e.fecha) === mes; });
+      lst.sort(U.cmpFechaTs);
+      return lst.length ? lst[lst.length - 1] : null;
+    }
+    function resolveEvento(ref) { return (ref && typeof ref === 'object' && ref.id != null) ? (getEvento(ref.id) || ref) : getEvento(ref); }
+    function resolvePendiente(ref) { return (ref && typeof ref === 'object' && ref.id != null) ? (getPendiente(ref.id) || ref) : getPendiente(ref); }
+
+    function ejecutorValido(nombre) {
+      if (!nombre) return true; // ejecutor opcional
+      return state.ejecutores.indexOf(nombre) >= 0;
+    }
+
+    // ================================================================
+    // DERIVACIÓN: estado, carta gantt y ciclos (todo recalculable)
+    // ================================================================
+
+    /** Estado que DECLARA un evento vigente (o null si no declara). */
+    function estadoDeclaradoPorEvento(ev) {
+      if (ev.anulado) return null;
+      if (ev.tipo === T.MP) {
+        var r = ev.resultado;
+        if (r === 'Si') {
+          var en = ev.estado ? C.ESTADO_EVENTO_A_ENUM[String(ev.estado).toLowerCase().trim()] : null;
+          return en === E.NO_OPERATIVO ? E.NO_OPERATIVO : E.OPERATIVO;
+        }
+        return C.MAPA_CAUSAL_ESTADO[r] || null; // C2/C3/FS/NU/Baja, o null (C1,C4-C8,No)
+      }
+      if (ev.tipo === T.SOLICITUD) return E.NO_OPERATIVO;
+      if (ev.tipo === T.ENVIO) return E.EN_ST;
+      if (ev.estado) {
+        var en2 = C.ESTADO_EVENTO_A_ENUM[String(ev.estado).toLowerCase().trim()];
+        if (en2) return en2;
+      }
+      return null;
+    }
+
+    /** ¿Este evento cierra un ciclo correctivo? (corrección con equipo operativo) */
+    function cierraCiclo(ev) {
+      var esCierre = ev.tipo === T.REPARACION || ev.tipo === T.RECEPCION ||
+        (ev.tipo === T.VISITA && ev.tipoVisita === 'correctiva');
+      if (!esCierre) return false;
+      var en = ev.estado ? C.ESTADO_EVENTO_A_ENUM[String(ev.estado).toLowerCase().trim()] : null;
+      return en === E.OPERATIVO;
+    }
+
+    function inferirDeGantt(eq) {
+      if (!eq.registro) return null;
+      for (var i = 11; i >= 0; i--) {
+        var m = U.MESES[i];
+        var cell = eq.registro[m];
+        if (cell && cell.R) {
+          var en = cell.R === 'Si' ? E.OPERATIVO : (C.MAPA_CAUSAL_ESTADO[cell.R] || null);
+          if (en) return { estado: en, desde: null };
+        }
+      }
+      return null;
+    }
+
+    /** Calcula (sin mutar) el estado del equipo a partir de sus eventos. §6.1 */
+    function computeEstado(inv) {
+      var eq = getEquipo(inv);
+      if (!eq) return { estado: E.DESCONOCIDO, desde: null };
+      var evs = eventosVigentesDe(inv).slice().sort(U.cmpFechaTs);
+      // 1. La baja tiene prioridad sobre todo.
+      for (var i = 0; i < evs.length; i++) {
+        if (estadoDeclaradoPorEvento(evs[i]) === E.BAJA) return { estado: E.BAJA, desde: evs[i].fecha };
+      }
+      // 2. Último evento que declara estado.
+      var estado = null, desde = null;
+      for (var j = 0; j < evs.length; j++) {
+        var en = estadoDeclaradoPorEvento(evs[j]);
+        if (en) { estado = en; desde = evs[j].fecha; }
+      }
+      // 3. Inferir de la carta gantt.
+      if (!estado) {
+        var inf = inferirDeGantt(eq);
+        if (inf) { estado = inf.estado; desde = inf.desde; }
+      }
+      // 4. Por defecto, operativo.
+      if (!estado) estado = E.OPERATIVO;
+      return { estado: estado, desde: desde };
+    }
+
+    function recalcEstadoEquipo(inv) {
+      var eq = getEquipo(inv);
+      if (!eq) return null;
+      var r = computeEstado(inv);
+      eq.estado = r.estado;
+      eq.estadoDesde = r.desde || eq.estadoDesde || null;
+      if (eq.estado === E.OPERATIVO || eq.estado === E.BAJA) eq.subestado = null;
+      return eq.estado;
+    }
+
+    /** Reconstruye registro[mes] = {P,R} desde prog + eventos MP vigentes. */
+    function recalcGantt(eq) {
+      var reg = {};
+      var m, i;
+      for (i = 0; i < U.MESES.length; i++) {
+        m = U.MESES[i];
+        var p = (eq.prog && eq.prog[m]) ? eq.prog[m] : null;
+        reg[m] = { P: p, R: null };
+      }
+      var mps = eventosVigentesDe(eq.inv).filter(function (e) { return e.tipo === T.MP; }).sort(U.cmpFechaTs);
+      for (i = 0; i < mps.length; i++) {
+        var ev = mps[i];
+        m = U.mesCode(ev.fecha);
+        if (!reg[m]) reg[m] = { P: null, R: null };
+        reg[m].R = ev.resultado;
+        if (!reg[m].P && eq.prog && eq.prog[m]) reg[m].P = eq.prog[m];
+        // Causal C1–C8: marca «R» (reprogramado) en el mes siguiente.
+        if (C.CAUSALES[ev.resultado]) {
+          var next = U.nextMesCode(m);
+          if (reg[next] && !reg[next].P) reg[next].P = 'R';
+        }
+      }
+      eq.registro = reg;
+    }
+
+    /** Reconcilia los ciclos correctivos de un equipo con sus eventos vigentes. */
+    function reconciliarCiclos(inv) {
+      var evs = eventosVigentesDe(inv).slice().sort(U.cmpFechaTs);
+      var segs = [], cur = null, i;
+      for (i = 0; i < evs.length; i++) {
+        var ev = evs[i];
+        if (ev.tipo === T.SOLICITUD) {
+          if (!cur) { cur = { apertura: ev, cierre: null, eventos: [ev.id] }; segs.push(cur); }
+          else cur.eventos.push(ev.id);
+        } else {
+          if (cur) cur.eventos.push(ev.id);
+          if (cierraCiclo(ev) && cur && !cur.cierre) { cur.cierre = ev; cur = null; }
+        }
+      }
+      var prev = state.ciclos.filter(function (c) { return c.inv === inv; });
+      var usados = {};
+      var nuevos = [];
+      for (i = 0; i < segs.length; i++) {
+        var s = segs[i];
+        var c = null, k;
+        for (k = 0; k < prev.length; k++) if (prev[k].eventoApertura === s.apertura.id) { c = prev[k]; break; }
+        if (!c) {
+          c = {
+            id: nextId('ciclo'), folio: s.apertura.folio || null, inv: inv,
+            ingenieroAsignado: null, descripcionInicial: s.apertura.obs || null, motivoCierre: null
+          };
+        }
+        usados[c.id] = true;
+        c.eventoApertura = s.apertura.id;
+        c.fechaApertura = s.apertura.fecha;
+        c.eventos = s.eventos.slice();
+        if (s.cierre) {
+          c.estado = EC.CERRADO; c.fechaCierre = s.cierre.fecha; c.eventoCierre = s.cierre.id;
+          if (!c.motivoCierre) c.motivoCierre = s.cierre.obs || ('Cierre por ' + s.cierre.tipo);
+        } else {
+          c.estado = EC.ABIERTO; c.fechaCierre = null; c.eventoCierre = null;
+        }
+        nuevos.push(c);
+      }
+      // Ciclos previos cuya apertura ya no está vigente => anulados.
+      for (i = 0; i < prev.length; i++) {
+        if (!usados[prev[i].id]) { prev[i].estado = EC.ANULADO; nuevos.push(prev[i]); }
+      }
+      state.ciclos = state.ciclos.filter(function (c) { return c.inv !== inv; }).concat(nuevos);
+    }
+
+    /** Recalcula TODO lo derivado de un equipo y aplica el invariante 3. */
+    function recompute(inv) {
+      var eq = getEquipo(inv);
+      if (!eq) return;
+      recalcGantt(eq);
+      reconciliarCiclos(inv);
+      recalcEstadoEquipo(inv);
+      // Invariante 3: ningún ciclo abierto con equipo operativo ni en baja.
+      if (eq.estado === E.OPERATIVO || eq.estado === E.BAJA) {
+        for (var i = 0; i < state.ciclos.length; i++) {
+          var c = state.ciclos[i];
+          if (c.inv === inv && c.estado === EC.ABIERTO) {
+            c.estado = EC.CERRADO;
+            c.fechaCierre = eq.estadoDesde || hoy();
+            if (!c.motivoCierre) c.motivoCierre = eq.estado === E.BAJA ? 'Equipo dado de baja' : 'Equipo operativo';
+          }
+        }
+      }
+      // Subestado de servicio técnico por defecto.
+      if (eq.estado === E.EN_ST && !eq.subestado) eq.subestado = 'enviado';
+    }
+
+    function recomputeAll() {
+      for (var i = 0; i < state.equipos.length; i++) recompute(state.equipos[i].inv);
+    }
+
+    // ================================================================
+    // EFECTOS DE EVENTOS (pendientes automáticos, baja)
+    // ================================================================
+    function nuevoPendiente(d) {
+      return {
+        id: nextId('pend'), inv: d.inv, tipo: d.tipo, desc: d.desc,
+        ejecutor: d.ejecutor || null, estado: d.estado || EP.NO_INICIADO,
+        fechaCrea: d.fechaCrea || hoy(), fechaComp: d.fechaComp || null,
+        proxRecord: d.proxRecord || null, fechaCierre: d.fechaCierre || null,
+        seguimientos: d.seguimientos || [], tareas: d.tareas || [],
+        eventoOrigen: d.eventoOrigen != null ? d.eventoOrigen : null,
+        origen: d.origen || C.ORIGEN_PENDIENTE.MANUAL, anulado: false
+      };
+    }
+
+    function crearPendienteReprogramacion(ev) {
+      var mes = U.mesCode(ev.fecha);
+      var causal = ev.resultado;
+      var reprog30 = C.CAUSALES[causal].reprog30;
+      var prox = reprog30 ? U.addDays(ev.fecha, 30) : null;
+      var p = nuevoPendiente({
+        inv: ev.inv, tipo: 'reprogramacion',
+        desc: 'Reprogramar MP de ' + mes + ' — causal ' + causal + ': ' + C.CAUSALES[causal].desc,
+        ejecutor: ev.ejecutor || null, proxRecord: prox,
+        eventoOrigen: ev.id, origen: C.ORIGEN_PENDIENTE.AUTO
+      });
+      state.pendientes.push(p);
+      return p;
+    }
+
+    function crearPendienteLocalizar(ev) {
+      var p = nuevoPendiente({
+        inv: ev.inv, tipo: 'gestion_general',
+        desc: 'Localizar equipo (MP no ubicada — NU)',
+        ejecutor: ev.ejecutor || null, eventoOrigen: ev.id, origen: C.ORIGEN_PENDIENTE.AUTO
+      });
+      state.pendientes.push(p);
+      return p;
+    }
+
+    /** §6.6 Baja: cierra ciclos abiertos y pendientes; limpia meses posteriores. */
+    function ejecutarBaja(eq, ev, motivo) {
+      var i, c, p;
+      for (i = 0; i < state.ciclos.length; i++) {
+        c = state.ciclos[i];
+        if (c.inv === eq.inv && c.estado === EC.ABIERTO) {
+          c.estado = EC.CERRADO; c.fechaCierre = ev.fecha;
+          c.motivoCierre = motivo || 'Equipo dado de baja';
+        }
+      }
+      for (i = 0; i < state.pendientes.length; i++) {
+        p = state.pendientes[i];
+        if (p.inv === eq.inv && !p.anulado && p.estado !== EP.CERRADO) {
+          p.estado = EP.CERRADO; p.fechaCierre = ev.fecha;
+          (p.seguimientos = p.seguimientos || []).push({ autor: 'sistema', fecha: ev.fecha, texto: 'Cerrado por baja del equipo' });
+        }
+      }
+      var mi = U.mesIndex(ev.fecha);
+      for (i = mi + 1; i < 12; i++) {
+        var m = U.MESES[i];
+        if (eq.prog && eq.prog[m]) delete eq.prog[m];
+      }
+    }
+
+    /** Crea los efectos «de una vez» de una MP (pendientes / baja). */
+    function aplicarEfectosPendientesMP(ev) {
+      var eq = getEquipo(ev.inv);
+      var r = ev.resultado;
+      if (C.CAUSALES[r]) crearPendienteReprogramacion(ev);
+      else if (r === 'NU') crearPendienteLocalizar(ev);
+      else if (r === 'Baja') ejecutarBaja(eq, ev, ev.obs || 'MP Baja');
+    }
+
+    /** Anula los pendientes automáticos generados por un evento. */
+    function revertirPendientesAuto(ev) {
+      var rev = [];
+      for (var i = 0; i < state.pendientes.length; i++) {
+        var p = state.pendientes[i];
+        if (p.eventoOrigen === ev.id && p.origen === C.ORIGEN_PENDIENTE.AUTO && !p.anulado) {
+          p.anulado = true; rev.push(p.id);
+        }
+      }
+      return rev;
+    }
+
+    /**
+     * Aplica los efectos de un evento recién creado y recalcula lo derivado.
+     * Punto de entrada único para que los pendientes automáticos no se dupliquen.
+     */
+    function aplicarEfectosEvento(ev) {
+      var eq = getEquipo(ev.inv);
+      if (!eq) return;
+      if (ev.tipo === T.MP) aplicarEfectosPendientesMP(ev);
+      recompute(ev.inv);
+    }
+
+    function nuevoEvento(d) {
+      return {
+        id: d.id != null ? d.id : nextId('evento'),
+        inv: d.inv, tipo: d.tipo,
+        fecha: d.fecha || hoy(), fechaReg: d.fechaReg || hoy(),
+        resultado: d.resultado !== undefined ? d.resultado : null,
+        ejecutor: d.ejecutor || null, ejecutor2: d.ejecutor2 || null,
+        estado: d.estado !== undefined ? d.estado : null,
+        obs: d.obs || null, oficial: d.oficial || 'No', anulado: false,
+        folio: d.folio || null, tipoVisita: d.tipoVisita || null,
+        nEnvio: d.nEnvio || null, nOC: d.nOC || null, nCotiz: d.nCotiz || null,
+        empresa: d.empresa || null, tecnico: d.tecnico || null, via: d.via || null,
+        folioInformeTD: d.folioInformeTD || null, repuestos: d.repuestos || null,
+        origen: d.origen || null, motivoAnulacion: null, fechaAnulacion: null,
+        ts: d.ts || nowISO()
+      };
+    }
+
+    function estadoEventoFromResultado(resultado, estadoSi) {
+      if (resultado === 'Si') {
+        var no = estadoSi === 'no operativo' || estadoSi === 'no_operativo' || estadoSi === false;
+        return no ? 'no operativo' : 'operativo';
+      }
+      return null;
+    }
+
+    function setAsignacionMP(fecha, inv, ejecutor) {
+      if (!ejecutor) return;
+      var d = U.parseFecha(fecha);
+      if (!d) return;
+      var key = d.getFullYear() + '-' + U.pad2(d.getMonth() + 1);
+      state.asignacionesMP[key] = state.asignacionesMP[key] || {};
+      state.asignacionesMP[key][inv] = ejecutor;
+    }
+
+    // ================================================================
+    // OPERACIONES · MP (§7)
+    // ================================================================
+    function registrar_MP(args) {
+      args = args || {};
+      var inv = args.inv;
+      var eq = getEquipo(inv);
+      if (!eq) return { ok: false, error: 'Equipo no existe' };
+      if (args.ejecutor && !ejecutorValido(args.ejecutor)) return { ok: false, error: 'Ejecutor no válido: ' + args.ejecutor };
+      if (C.RESULTADOS_MP.indexOf(args.resultado) < 0) return { ok: false, error: 'Resultado MP no válido: ' + args.resultado };
+      var fecha = args.fecha || hoy();
+      var mes = U.mesCode(fecha);
+      if (!(eq.prog && eq.prog[mes])) notify('warn', 'El mes ' + mes + ' no tiene programación para ' + inv);
+
+      // Antiduplicado (§6.4): si ya hay MP vigente ese mes, se ACTUALIZA.
+      var existente = mpVigenteEnMes(inv, mes);
+      if (existente) {
+        return corregir_MP({ evento: existente, resultado: args.resultado, fecha: fecha, ejecutor: args.ejecutor, obs: args.obs, estadoSi: args.estadoSi });
+      }
+
+      var ev = nuevoEvento({
+        inv: inv, tipo: T.MP, fecha: fecha, resultado: args.resultado,
+        ejecutor: args.ejecutor, obs: args.obs,
+        estado: estadoEventoFromResultado(args.resultado, args.estadoSi),
+        oficial: args.oficial || 'No', origen: args.origen || null
+      });
+      state.eventos.push(ev);
+      aplicarEfectosEvento(ev);
+      setAsignacionMP(fecha, inv, args.ejecutor);
+      if (args.ejecutor) state.prefs.ultimoEjecutor = args.ejecutor;
+      state.prefs.ultimoResultadoMP = args.resultado;
+      commit();
+      return { ok: true, evento: ev };
+    }
+
+    function corregir_MP(args) {
+      args = args || {};
+      var ev = resolveEvento(args.evento);
+      if (!ev) return { ok: false, error: 'Evento no existe' };
+      if (ev.tipo !== T.MP) return { ok: false, error: 'No es una MP' };
+      if (args.ejecutor && !ejecutorValido(args.ejecutor)) return { ok: false, error: 'Ejecutor no válido' };
+      revertirPendientesAuto(ev);
+      if (args.resultado !== undefined) ev.resultado = args.resultado;
+      if (args.fecha !== undefined) ev.fecha = args.fecha;
+      if (args.ejecutor !== undefined) ev.ejecutor = args.ejecutor;
+      if (args.obs !== undefined) ev.obs = args.obs;
+      ev.estado = estadoEventoFromResultado(ev.resultado, args.estadoSi);
+      aplicarEfectosPendientesMP(ev);
+      setAsignacionMP(ev.fecha, ev.inv, ev.ejecutor);
+      recompute(ev.inv);
+      commit();
+      return { ok: true, evento: ev };
+    }
+
+    function registrar_MP_masiva(args) {
+      args = args || {};
+      var invs = args.invs || [];
+      var creados = [], omitidos = [];
+      for (var i = 0; i < invs.length; i++) {
+        var inv = invs[i];
+        var mes = U.mesCode(args.fecha || hoy());
+        if (mpVigenteEnMes(inv, mes)) { omitidos.push(inv); continue; }
+        var r = registrar_MP({ inv: inv, fecha: args.fecha, resultado: args.resultado, ejecutor: args.ejecutor, obs: args.obs });
+        if (r.ok) creados.push(r.evento); else omitidos.push(inv);
+      }
+      return { creados: creados, omitidos: omitidos };
+    }
+
+    function consolidar_MP_duplicadas() {
+      var grupos = {};
+      for (var i = 0; i < state.eventos.length; i++) {
+        var ev = state.eventos[i];
+        if (ev.tipo !== T.MP || ev.anulado) continue;
+        var key = ev.inv + '|' + U.mesCode(ev.fecha);
+        (grupos[key] = grupos[key] || []).push(ev);
+      }
+      var anuladas = 0, invsAfectados = {};
+      for (var k in grupos) {
+        var lst = grupos[k];
+        if (lst.length <= 1) continue;
+        lst.sort(U.cmpFechaTs); // la última (más reciente) se conserva
+        for (var j = 0; j < lst.length - 1; j++) {
+          lst[j].anulado = true; lst[j].motivoAnulacion = 'Consolidación de MP duplicadas';
+          lst[j].fechaAnulacion = hoy(); revertirPendientesAuto(lst[j]); anuladas++;
+          invsAfectados[lst[j].inv] = true;
+        }
+      }
+      for (var inv in invsAfectados) recompute(inv);
+      commit();
+      return anuladas;
+    }
+
+    // ================================================================
+    // OPERACIONES · eventos genéricos (§7)
+    // ================================================================
+    function crear_evento(data) {
+      data = data || {};
+      var eq = getEquipo(data.inv);
+      if (!eq) return { ok: false, error: 'Equipo no existe' };
+      if (C.TIPOS_EVENTO_LIST.indexOf(data.tipo) < 0) return { ok: false, error: 'Tipo de evento no válido' };
+      if (data.tipo === T.MP) {
+        return registrar_MP({
+          inv: data.inv, fecha: data.fecha, resultado: data.resultado,
+          ejecutor: data.ejecutor, obs: data.obs, estadoSi: data.estadoSi, oficial: data.oficial, origen: data.origen
+        });
+      }
+      // Segunda solicitud con ciclo abierto -> confirmación (§ test 15).
+      if (data.tipo === T.SOLICITUD) {
+        var abierto = state.ciclos.filter(function (c) { return c.inv === data.inv && c.estado === EC.ABIERTO; })[0];
+        if (abierto) {
+          var ok = confirmFn('Ya existe un ciclo correctivo abierto para ' + data.inv + '. ¿Registrar otra solicitud?');
+          if (!ok) return { ok: false, cancelado: true };
+        }
+      }
+      var ev = nuevoEvento(data);
+      state.eventos.push(ev);
+      aplicarEfectosEvento(ev);
+      commit();
+      return { ok: true, evento: ev };
+    }
+
+    function oficializar_evento(ref) {
+      var ev = resolveEvento(ref);
+      if (!ev) return { ok: false };
+      audit('evento', ev.id, 'oficial', ev.oficial, 'Sí');
+      ev.oficial = 'Sí';
+      commit();
+      return { ok: true, evento: ev };
+    }
+
+    function editar_evento(args) {
+      args = args || {};
+      var ev = resolveEvento(args.evento);
+      if (!ev) return { ok: false };
+      var cambios = args.cambios || {};
+      // editar NO toca estado, resultado, tipo, inv, id ni anulado.
+      var prohibidos = { estado: 1, resultado: 1, tipo: 1, inv: 1, id: 1, anulado: 1, ts: 1 };
+      for (var k in cambios) {
+        if (prohibidos[k]) continue;
+        audit('evento', ev.id, k, ev[k], cambios[k]);
+        ev[k] = cambios[k];
+      }
+      commit();
+      return { ok: true, evento: ev };
+    }
+
+    function anular_evento(args) {
+      args = args || {};
+      var ev = resolveEvento(args.evento);
+      if (!ev) return { ok: false };
+      if (ev.anulado) return { ok: true, revertidos: [] };
+      var revertidos = [];
+      ev.anulado = true;
+      ev.motivoAnulacion = args.motivo || null;
+      ev.fechaAnulacion = hoy();
+      var pends = revertirPendientesAuto(ev);
+      for (var i = 0; i < pends.length; i++) revertidos.push({ tipo: 'pendiente', id: pends[i] });
+      recompute(ev.inv); // limpia R, recalcula estado, reabre/anula ciclos
+      revertidos.push({ tipo: 'evento', id: ev.id });
+      commit();
+      return { ok: true, revertidos: revertidos };
+    }
+
+    // ================================================================
+    // OPERACIONES · pendientes y tareas (§7)
+    // ================================================================
+    function crear_pendiente(data) {
+      data = data || {};
+      if (!getEquipo(data.inv)) return { ok: false, error: 'Equipo no existe' };
+      if (!data.desc) return { ok: false, error: 'Descripción obligatoria' };
+      if (data.tipo && C.TIPO_PENDIENTE.indexOf(data.tipo) < 0) return { ok: false, error: 'Tipo de pendiente no válido' };
+      var p = nuevoPendiente({
+        inv: data.inv, tipo: data.tipo || 'gestion_general', desc: data.desc,
+        ejecutor: data.ejecutor, estado: data.estado, proxRecord: data.proxRecord,
+        origen: C.ORIGEN_PENDIENTE.MANUAL
+      });
+      state.pendientes.push(p);
+      commit();
+      return { ok: true, pendiente: p };
+    }
+
+    function actualizar_pendiente(args) {
+      args = args || {};
+      var p = resolvePendiente(args.pendiente);
+      if (!p) return { ok: false };
+      var cambios = args.cambios || {};
+      for (var k in cambios) {
+        if (k === 'id' || k === 'inv') continue;
+        if (k === 'estado') {
+          setEstadoPendiente(p, cambios.estado);
+        } else {
+          p[k] = cambios[k];
+        }
+      }
+      commit();
+      return { ok: true, pendiente: p };
+    }
+
+    function setEstadoPendiente(p, estado) {
+      if (estado === EP.CERRADO) {
+        p.estado = EP.CERRADO;
+        if (!p.fechaCierre) p.fechaCierre = hoy();
+      } else {
+        // reabrir limpia el cierre (invariante 5).
+        p.estado = estado;
+        p.fechaCierre = null;
+      }
+    }
+
+    function cerrar_pendiente(ref) {
+      var p = resolvePendiente(ref);
+      if (!p) return { ok: false };
+      setEstadoPendiente(p, EP.CERRADO);
+      commit();
+      return { ok: true, pendiente: p };
+    }
+
+    function reabrir_pendiente(ref) {
+      var p = resolvePendiente(ref);
+      if (!p) return { ok: false };
+      setEstadoPendiente(p, EP.EN_PROCESO);
+      commit();
+      return { ok: true, pendiente: p };
+    }
+
+    function anular_pendiente(ref) {
+      var p = resolvePendiente(ref);
+      if (!p) return { ok: false };
+      p.anulado = true;
+      commit();
+      return { ok: true, pendiente: p };
+    }
+
+    function agregar_tarea(args) {
+      args = args || {};
+      var p = resolvePendiente(args.pendiente);
+      if (!p) return { ok: false };
+      var eq = getEquipo(p.inv);
+      var t = {
+        id: nextId('tarea'), pendId: p.id, inv: p.inv,
+        equipo: eq ? eq.equipo : null, desc: args.desc || '',
+        estado: C.ESTADO_TAREA.ABIERTO, fechaCierre: null
+      };
+      state.tareas.push(t);
+      p.tareas = p.tareas || [];
+      p.tareas.push(t.id);
+      commit();
+      return { ok: true, tarea: t, todasCerradas: false };
+    }
+
+    function toggle_tarea(ref) {
+      var t = (ref && typeof ref === 'object' && ref.id != null) ? (getTarea(ref.id) || ref) : getTarea(ref);
+      if (!t) return { ok: false };
+      if (t.estado === C.ESTADO_TAREA.ABIERTO) { t.estado = C.ESTADO_TAREA.CERRADO; t.fechaCierre = hoy(); }
+      else { t.estado = C.ESTADO_TAREA.ABIERTO; t.fechaCierre = null; }
+      var p = getPendiente(t.pendId);
+      var todas = false;
+      if (p) {
+        var abiertas = state.tareas.filter(function (x) { return x.pendId === p.id && x.estado === C.ESTADO_TAREA.ABIERTO; });
+        todas = (p.tareas && p.tareas.length > 0 && abiertas.length === 0);
+      }
+      commit();
+      return { ok: true, tarea: t, todasCerradas: todas, pendiente: p };
+    }
+
+    function agregar_seguimiento(args) {
+      args = args || {};
+      var p = resolvePendiente(args.pendiente);
+      if (!p) return { ok: false };
+      p.seguimientos = p.seguimientos || [];
+      p.seguimientos.push({ autor: args.autor || 'sistema', fecha: args.fecha || hoy(), texto: args.texto || '' });
+      if (args.proxRecord !== undefined) p.proxRecord = args.proxRecord;
+      if (p.estado === EP.NO_INICIADO) p.estado = EP.EN_PROCESO;
+      commit();
+      return { ok: true, pendiente: p };
+    }
+
+    function registrar_gestion_equipo(args) {
+      args = args || {};
+      var inv = args.inv;
+      if (!getEquipo(inv)) return { ok: false, error: 'Equipo no existe' };
+      var p;
+      if (args.pendiente) {
+        p = resolvePendiente(args.pendiente);
+        if (!p) return { ok: false };
+      } else {
+        var r = crear_pendiente({ inv: inv, tipo: args.tipo || 'gestion_general', desc: args.desc || args.texto || 'Gestión', ejecutor: args.ejecutor });
+        p = r.pendiente;
+      }
+      return agregar_seguimiento({ pendiente: p, texto: args.texto, autor: args.autor, proxRecord: args.proxRecord });
+    }
+
+    // ================================================================
+    // OPERACIONES · equipo (§7)
+    // ================================================================
+    function asignar_encargado(args) {
+      args = args || {};
+      var eq = getEquipo(args.inv);
+      if (!eq) return { ok: false };
+      audit('equipo', eq.inv, 'encargado', eq.encargado, args.encargado);
+      eq.encargado = args.encargado || null;
+      commit();
+      return { ok: true, equipo: eq };
+    }
+
+    function agregar_nota_equipo(args) {
+      args = args || {};
+      var eq = getEquipo(args.inv);
+      if (!eq) return { ok: false };
+      eq.notas = eq.notas || [];
+      eq.notas.push({ fecha: args.fecha || hoy(), texto: args.texto || '', autor: args.autor || 'sistema' });
+      commit();
+      return { ok: true, equipo: eq };
+    }
+
+    function dar_de_baja(args) {
+      args = args || {};
+      var eq = getEquipo(args.inv);
+      if (!eq) return { ok: false, error: 'Equipo no existe' };
+      var r = registrar_MP({ inv: args.inv, fecha: args.fecha || hoy(), resultado: 'Baja', ejecutor: args.ejecutor, obs: args.motivo || 'Baja', oficial: 'Sí' });
+      if (r.ok && r.evento) { r.evento.oficial = 'Sí'; commit(); }
+      return { ok: true, evento: r.evento };
+    }
+
+    function alta_equipo(data) {
+      data = data || {};
+      if (!data.inv) return { ok: false, error: 'inv obligatorio' };
+      if (getEquipo(data.inv)) return { ok: false, error: 'Equipo ya existe' };
+      var eq = normalizarEquipo(data);
+      if (!eq.id) eq.id = nextId('equipo');
+      state.equipos.push(eq);
+      recompute(eq.inv);
+      commit();
+      return { ok: true, equipo: eq };
+    }
+
+    // ================================================================
+    // OPERACIONES · contactos (§7)
+    // ================================================================
+    function agregar_contacto(data) {
+      data = data || {};
+      var c = {
+        id: nextId('contacto'), servicio: data.servicio || null, nombre: data.nombre || null,
+        apellido: data.apellido || null, anexo: data.anexo || null, correo: data.correo || null, cargo: data.cargo || null
+      };
+      state.contactos.push(c);
+      commit();
+      return { ok: true, contacto: c };
+    }
+    function actualizar_contacto(args) {
+      args = args || {};
+      var c = null;
+      for (var i = 0; i < state.contactos.length; i++) if (state.contactos[i].id === (args.id != null ? args.id : (args.contacto && args.contacto.id))) c = state.contactos[i];
+      if (!c) return { ok: false };
+      var cambios = args.cambios || {};
+      for (var k in cambios) if (k !== 'id') c[k] = cambios[k];
+      commit();
+      return { ok: true, contacto: c };
+    }
+    function eliminar_contacto(ref) {
+      var id = (ref && typeof ref === 'object') ? ref.id : ref;
+      var antes = state.contactos.length;
+      state.contactos = state.contactos.filter(function (c) { return c.id !== id; });
+      commit();
+      return { ok: state.contactos.length < antes };
+    }
+
+    // ================================================================
+    // CONCILIACIÓN CON EL MAESTRO (§8)
+    // ================================================================
+
+    /** Lee un archivo maestro y devuelve la estructura interpretada. */
+    function parsear_maestro(file) {
+      if (!xlsx || !xlsx.parse) return { ok: false, error: 'ENV.xlsx no disponible' };
+      var wb = xlsx.parse(file);
+      return interpretarMaestro(wb);
+    }
+
+    /** Interpreta un workbook ya leído (hojas con filas) al formato SIGEM. */
+    function interpretarMaestro(wb) {
+      var sheets = wb.sheets || wb;
+      var pmpName = null, regName = null, year = null;
+      for (var name in sheets) {
+        var mPmp = name.match(/^PMP[_-](\d{4})$/i);
+        var mReg = name.match(/^Registro[_-]?MP[_-](\d{4})$/i);
+        if (mPmp) { pmpName = name; year = Number(mPmp[1]); }
+        if (mReg) { regName = name; year = Number(mReg[1]); }
+      }
+      var parsed = { ok: true, year: year, equipos: {}, pmp: {}, registro: {} };
+
+      if (pmpName) {
+        var rowsP = sheets[pmpName].rows || sheets[pmpName];
+        var headP = rowsP[0] || [];
+        var idxInvP = headerIndex(headP, ['N° Inventario', 'N°Inventario', 'Inventario', 'inv']);
+        var idxEqP = headerIndex(headP, ['Equipo']);
+        var idxServP = headerIndex(headP, ['Servicio']);
+        var mesCols = {};
+        for (var ci = 0; ci < headP.length; ci++) {
+          var h = U.norm(headP[ci]);
+          if (U.MESES.indexOf(h) >= 0) mesCols[h] = ci;
+        }
+        for (var r = 1; r < rowsP.length; r++) {
+          var rowP = rowsP[r] || [];
+          var invP = U.norm(rowP[idxInvP]);
+          if (!invP) continue;
+          parsed.equipos[invP] = parsed.equipos[invP] || {};
+          parsed.equipos[invP].equipo = U.normOrNull(rowP[idxEqP]) || parsed.equipos[invP].equipo || null;
+          if (idxServP >= 0) parsed.equipos[invP].servicio = U.normOrNull(rowP[idxServP]) || parsed.equipos[invP].servicio || null;
+          parsed.pmp[invP] = {};
+          for (var mm in mesCols) parsed.pmp[invP][mm] = U.normOrNull(rowP[mesCols[mm]]);
+        }
+      }
+
+      if (regName) {
+        var rowsR = sheets[regName].rows || sheets[regName];
+        var headR = rowsR[0] || [];
+        var idxInvR = headerIndex(headR, ['N° Inventario', 'N°Inventario', 'Inventario', 'inv']);
+        var idxEqR = headerIndex(headR, ['Equipo']);
+        // Tras inventario/equipo vienen 12 pares P/R en orden.
+        var firstPair = Math.max(idxInvR, idxEqR) + 1;
+        for (var rr = 1; rr < rowsR.length; rr++) {
+          var rowR = rowsR[rr] || [];
+          var invR = U.norm(rowR[idxInvR]);
+          if (!invR) continue;
+          parsed.equipos[invR] = parsed.equipos[invR] || {};
+          if (!parsed.equipos[invR].equipo) parsed.equipos[invR].equipo = U.normOrNull(rowR[idxEqR]);
+          parsed.registro[invR] = {};
+          for (var mi = 0; mi < 12; mi++) {
+            var pc = firstPair + mi * 2;
+            parsed.registro[invR][U.MESES[mi]] = {
+              P: U.normOrNull(rowR[pc]),
+              R: U.normOrNull(rowR[pc + 1])
+            };
+          }
+        }
+      }
+      return parsed;
+    }
+
+    function headerIndex(head, names) {
+      for (var i = 0; i < head.length; i++) {
+        var h = U.norm(head[i]).toLowerCase().replace(/\s+/g, ' ');
+        for (var j = 0; j < names.length; j++) {
+          if (h === names[j].toLowerCase()) return i;
+        }
+      }
+      return -1;
+    }
+
+    function nuevoConflicto(d) {
+      return {
+        id: nextId('conflicto'), tipo: d.tipo, inv: d.inv, equipo: d.equipo || null,
+        hoja: d.hoja || null, mes: d.mes || null, campo: d.campo || null, year: d.year || null,
+        valorPrograma: d.valorPrograma !== undefined ? d.valorPrograma : null,
+        valorMaestro: d.valorMaestro !== undefined ? d.valorMaestro : null,
+        datosMaestro: d.datosMaestro || null, estado: C.ESTADO_CONFLICTO.PENDIENTE,
+        importacionId: d.importacionId, fechaDeteccion: hoy(), accionAplicada: null
+      };
+    }
+
+    function datosMaestroDe(parsed, inv) {
+      var prog = {};
+      if (parsed.pmp[inv]) for (var m in parsed.pmp[inv]) if (parsed.pmp[inv][m]) prog[m] = parsed.pmp[inv][m];
+      var registro = parsed.registro[inv] || {};
+      return {
+        equipo: parsed.equipos[inv] ? parsed.equipos[inv].equipo : null,
+        servicio: parsed.equipos[inv] ? parsed.equipos[inv].servicio : null,
+        prog: prog, registro: registro
+      };
+    }
+
+    function fechaDeMes(year, mes) {
+      var mi = U.MESES.indexOf(mes);
+      if (mi < 0) mi = 0;
+      return year + '-' + U.pad2(mi + 1) + '-15';
+    }
+
+    /**
+     * Compara el maestro con el programa. Auto-completa lo que puede,
+     * oficializa/crea eventos sintéticos y genera conflictos (§8).
+     */
+    function comparar_maestro(parsed) {
+      if (!parsed || !parsed.ok) return { ok: false, error: 'maestro no válido' };
+      var imp = { id: nextId('importacion'), year: parsed.year, fecha: hoy(), ts: nowISO() };
+      state.importaciones.push(imp);
+      var res = { ok: true, importacionId: imp.id, conflictos: [], aplicados: [] };
+
+      var enPrograma = {};
+      for (var i = 0; i < state.equipos.length; i++) enPrograma[state.equipos[i].inv] = state.equipos[i];
+
+      // 1. equipo_nuevo: en maestro y no en programa.
+      for (var inv in parsed.equipos) {
+        if (!enPrograma[inv]) {
+          var c = nuevoConflicto({
+            tipo: C.TIPO_CONFLICTO.NUEVO, inv: inv, equipo: parsed.equipos[inv].equipo, hoja: 'PMP',
+            year: parsed.year, importacionId: imp.id, datosMaestro: datosMaestroDe(parsed, inv)
+          });
+          state.conflictos.push(c); res.conflictos.push(c);
+        }
+      }
+      // 2. equipo_faltante: en programa y no en maestro (y no dado de baja).
+      for (i = 0; i < state.equipos.length; i++) {
+        var eq = state.equipos[i];
+        if (eq.estado === E.BAJA) continue;
+        if (!parsed.equipos[eq.inv]) {
+          var cf = nuevoConflicto({
+            tipo: C.TIPO_CONFLICTO.FALTANTE, inv: eq.inv, equipo: eq.equipo, hoja: 'PMP',
+            year: parsed.year, importacionId: imp.id
+          });
+          state.conflictos.push(cf); res.conflictos.push(cf);
+        }
+      }
+      // 3. celda a celda para equipos en ambos.
+      for (inv in parsed.equipos) {
+        if (enPrograma[inv]) compararCeldas(parsed, inv, imp, res);
+      }
+      commit();
+      return res;
+    }
+
+    function compararCeldas(parsed, inv, imp, res) {
+      var eq = getEquipo(inv);
+      var m, i;
+      // --- Programación (P) desde la hoja PMP ---
+      var pmp = parsed.pmp[inv] || {};
+      for (i = 0; i < U.MESES.length; i++) {
+        m = U.MESES[i];
+        var mv = pmp[m];
+        if (!mv) continue;
+        var pv = eq.prog && eq.prog[m] ? eq.prog[m] : null;
+        if (!pv) {
+          eq.prog = eq.prog || {};
+          eq.prog[m] = mv;
+          res.aplicados.push({ inv: inv, mes: m, campo: 'P', accion: 'auto_completar', valor: mv });
+        } else if (pv !== mv) {
+          var cP = nuevoConflicto({
+            tipo: C.TIPO_CONFLICTO.MP_DIF, inv: inv, equipo: eq.equipo, hoja: 'PMP', mes: m, campo: 'P',
+            year: parsed.year, valorPrograma: pv, valorMaestro: mv, importacionId: imp.id
+          });
+          state.conflictos.push(cP); res.conflictos.push(cP);
+        }
+      }
+      // --- Resultados (R) desde la hoja Registro_MP ---
+      var registro = parsed.registro[inv] || {};
+      for (i = 0; i < U.MESES.length; i++) {
+        m = U.MESES[i];
+        var cell = registro[m];
+        var rv = cell ? cell.R : null;
+        if (!rv) continue;
+        if (C.RESULTADOS_MP.indexOf(rv) < 0) continue; // valor de R no reconocido
+        var mp = mpVigenteEnMes(inv, m);
+        if (!mp) {
+          // R nueva sin evento -> crear evento sintético oficial.
+          crearMPSintetica(inv, m, rv, parsed.year, 'conciliacion_auto');
+          res.aplicados.push({ inv: inv, mes: m, campo: 'R', accion: 'crear_sintetico', valor: rv });
+        } else if (mp.resultado === rv) {
+          if (mp.oficial !== 'Sí') { oficializar_evento(mp); res.aplicados.push({ inv: inv, mes: m, campo: 'R', accion: 'oficializar', valor: rv }); }
+        } else {
+          var cR = nuevoConflicto({
+            tipo: C.TIPO_CONFLICTO.MP_DIF, inv: inv, equipo: eq.equipo, hoja: 'Registro', mes: m, campo: 'R',
+            year: parsed.year, valorPrograma: mp.resultado, valorMaestro: rv, importacionId: imp.id
+          });
+          state.conflictos.push(cR); res.conflictos.push(cR);
+        }
+      }
+    }
+
+    function crearMPSintetica(inv, mes, resultado, year, origen) {
+      var ev = nuevoEvento({
+        inv: inv, tipo: T.MP, fecha: fechaDeMes(year || U.yearOf(hoy()), mes),
+        resultado: resultado, estado: estadoEventoFromResultado(resultado, null),
+        oficial: 'Sí', origen: origen || 'conciliacion'
+      });
+      state.eventos.push(ev);
+      aplicarEfectosEvento(ev);
+      return ev;
+    }
+
+    /** Escribe una R del maestro: anula las MP divergentes y oficializa/crea la coincidente. */
+    function escribirRMaestro(inv, mes, valor, year) {
+      var mp = mpVigenteEnMes(inv, mes);
+      if (mp && mp.resultado !== valor) {
+        anular_evento({ evento: mp, motivo: 'Conciliación: difiere del maestro' });
+        mp = null;
+      }
+      if (!mp) {
+        // ¿existe borrador con ese valor? (raro tras anular) -> oficializar; si no, crear.
+        crearMPSintetica(inv, mes, valor, year, 'conciliacion');
+      } else if (mp.oficial !== 'Sí') {
+        oficializar_evento(mp);
+      }
+    }
+
+    function altaDesdeMaestro(c) {
+      var dm = c.datosMaestro || {};
+      var r = alta_equipo({ inv: c.inv, equipo: dm.equipo, servicio: dm.servicio, prog: U.clone(dm.prog || {}) });
+      if (!r.ok) return r;
+      // Crear eventos sintéticos para cada R del maestro.
+      if (dm.registro) {
+        for (var m in dm.registro) {
+          var rv = dm.registro[m] ? dm.registro[m].R : null;
+          if (rv && C.RESULTADOS_MP.indexOf(rv) >= 0) crearMPSintetica(c.inv, m, rv, c.year, 'conciliacion');
+        }
+      }
+      recompute(c.inv);
+      return r;
+    }
+
+    function resolver_conflicto(ref, accion) {
+      var c = (ref && typeof ref === 'object' && ref.id != null) ? (getConflicto(ref.id) || ref) : getConflicto(ref);
+      if (!c) return { ok: false, error: 'Conflicto no existe' };
+      var A = C.ACCION_CONFLICTO;
+      if (accion === A.POSPONER) { c.estado = C.ESTADO_CONFLICTO.POSPUESTO; commit(); return { ok: true, conflicto: c }; }
+
+      if (c.tipo === C.TIPO_CONFLICTO.NUEVO) {
+        if (accion === A.ACEPTAR) { altaDesdeMaestro(c); c.estado = C.ESTADO_CONFLICTO.RES_MAESTRO; c.accionAplicada = 'alta'; }
+        else { c.estado = C.ESTADO_CONFLICTO.RES_PROGRAMA; c.accionAplicada = 'ignorar'; }
+      } else if (c.tipo === C.TIPO_CONFLICTO.FALTANTE) {
+        if (accion === A.ACEPTAR) {
+          dar_de_baja({ inv: c.inv, motivo: 'Conciliación: ausente en maestro ' + c.year });
+          c.estado = C.ESTADO_CONFLICTO.RES_MAESTRO; c.accionAplicada = 'baja';
+        } else { c.estado = C.ESTADO_CONFLICTO.RES_PROGRAMA; c.accionAplicada = 'mantener'; }
+      } else { // mp_diferencia
+        resolverMpDif(c, accion);
+      }
+      commit();
+      return { ok: true, conflicto: c };
+    }
+
+    function resolverMpDif(c, accion) {
+      var A = C.ACCION_CONFLICTO;
+      var eq = getEquipo(c.inv);
+      if (accion === A.MANTENER) {
+        // conserva la app; si una MP vigente coincide con el maestro, oficializa.
+        if (c.campo === 'R') {
+          var mp = mpVigenteEnMes(c.inv, c.mes);
+          if (mp && mp.resultado === c.valorMaestro && mp.oficial !== 'Sí') oficializar_evento(mp);
+        }
+        c.estado = C.ESTADO_CONFLICTO.RES_PROGRAMA; c.accionAplicada = 'mantener_programa';
+        return;
+      }
+      // aceptar_maestro | manual: escribe el valor del maestro.
+      if (c.campo === 'P') {
+        eq.prog = eq.prog || {};
+        eq.prog[c.mes] = c.valorMaestro;
+        recompute(c.inv);
+      } else { // R
+        escribirRMaestro(c.inv, c.mes, c.valorMaestro, c.year);
+      }
+      c.estado = (accion === A.MANUAL) ? C.ESTADO_CONFLICTO.RES_MANUAL : C.ESTADO_CONFLICTO.RES_MAESTRO;
+      c.accionAplicada = accion;
+    }
+
+    // ================================================================
+    // NORMALIZACIÓN / BOOTSTRAP / PERSISTENCIA
+    // ================================================================
+    function normalizarEquipo(e) {
+      var eq = {
+        inv: U.norm(e.inv), id: e.id || null, equipo: U.norm(e.equipo),
+        fam: U.normOrNull(e.fam), servicio: U.normOrNull(e.servicio), unidad: U.normOrNull(e.unidad),
+        ubic: U.normOrNull(e.ubic), proc: U.normOrNull(e.proc), marca: U.normOrNull(e.marca),
+        modelo: U.normOrNull(e.modelo), serie: U.normOrNull(e.serie), ano: U.normOrNull(e.ano),
+        vur: U.normOrNull(e.vur), clasif: U.normOrNull(e.clasif), freq: U.normOrNull(e.freq),
+        carpeta: U.normOrNull(e.carpeta),
+        estado: e.estado || E.DESCONOCIDO, estadoDesde: e.estadoDesde || null, subestado: e.subestado || null,
+        encargado: U.normOrNull(e.encargado), notas: e.notas || [],
+        prog: e.prog || {}, registro: e.registro || {}, adjuntos: e.adjuntos || []
+      };
+      return eq;
+    }
+    function normalizarEvento(ev) { return nuevoEvento(ev); }
+    function normalizarPendiente(p) { return nuevoPendiente(p); }
+    function normalizarTarea(t) {
+      return {
+        id: t.id || null, pendId: t.pendId, inv: t.inv, equipo: t.equipo || null,
+        desc: t.desc || '', estado: t.estado || C.ESTADO_TAREA.ABIERTO, fechaCierre: t.fechaCierre || null
+      };
+    }
+
+    function asegurarIds() {
+      var i;
+      for (i = 0; i < state.equipos.length; i++) if (!state.equipos[i].id) state.equipos[i].id = nextId('equipo');
+      for (i = 0; i < state.eventos.length; i++) if (state.eventos[i].id == null) state.eventos[i].id = nextId('evento');
+      for (i = 0; i < state.pendientes.length; i++) if (state.pendientes[i].id == null) state.pendientes[i].id = nextId('pend');
+      for (i = 0; i < state.tareas.length; i++) if (state.tareas[i].id == null) state.tareas[i].id = nextId('tarea');
+    }
+
+    function bootstrapDatos(seed) {
+      state = nuevoEstado();
+      seed = seed || {};
+      if (seed.ejecutores && seed.ejecutores.length) state.ejecutores = seed.ejecutores.slice();
+      var i;
+      for (i = 0; i < (seed.equipos || []).length; i++) {
+        var eq = normalizarEquipo(seed.equipos[i]);
+        state.equipos.push(eq);
+        if (eq.id) state.counters.equipo = Math.max(state.counters.equipo, eq.id);
+      }
+      for (i = 0; i < (seed.eventos || []).length; i++) {
+        var ev = normalizarEvento(seed.eventos[i]);
+        state.eventos.push(ev);
+        if (ev.id) state.counters.evento = Math.max(state.counters.evento, ev.id);
+      }
+      for (i = 0; i < (seed.pendientes || []).length; i++) {
+        var p = normalizarPendiente(seed.pendientes[i]);
+        state.pendientes.push(p);
+        if (p.id) state.counters.pend = Math.max(state.counters.pend, p.id);
+      }
+      for (i = 0; i < (seed.tareas || []).length; i++) {
+        var t = normalizarTarea(seed.tareas[i]);
+        state.tareas.push(t);
+        if (t.id) state.counters.tarea = Math.max(state.counters.tarea, t.id);
+      }
+      for (i = 0; i < (seed.contactos || []).length; i++) {
+        var c = seed.contactos[i];
+        if (c.id == null) c.id = nextId('contacto'); else state.counters.contacto = Math.max(state.counters.contacto, c.id);
+        state.contactos.push(c);
+      }
+      asegurarIds();
+      recomputeAll(); // reconstruye ciclos, recalcula estados y carta gantt (§11)
+      commit();
+      return getState();
+    }
+
+    function migrar(data) {
+      var base = nuevoEstado();
+      for (var k in base) {
+        if (data[k] === undefined) data[k] = base[k];
+      }
+      // mezcla de contadores por si faltan claves.
+      for (var ck in base.counters) if (data.counters[ck] === undefined) data.counters[ck] = base.counters[ck];
+      data.version = C.SCHEMA_VERSION;
+      return data;
+    }
+
+    function serializable() {
+      return {
+        version: state.version, equipos: state.equipos, eventos: state.eventos, ciclos: state.ciclos,
+        pendientes: state.pendientes, tareas: state.tareas, asignacionesMP: state.asignacionesMP,
+        conflictos: state.conflictos, contactos: state.contactos, importaciones: state.importaciones,
+        audit: state.audit, ejecutores: state.ejecutores, counters: state.counters, prefs: state.prefs
+      };
+    }
+
+    function podarConflictosResueltos() {
+      state.conflictos = state.conflictos.filter(function (c) { return c.estado === C.ESTADO_CONFLICTO.PENDIENTE || c.estado === C.ESTADO_CONFLICTO.POSPUESTO; });
+    }
+
+    function save() {
+      var json = JSON.stringify(serializable());
+      var payload = (compressor && compressor.compress) ? 'LZv1:' + compressor.compress(json) : json;
+      state.prefs.updated = nowISO();
+      try {
+        storage.setItem(KEY_DATA, payload);
+        storage.setItem(KEY_BACKUP, payload);
+        return { ok: true, bytes: payload.length };
+      } catch (e) {
+        podarConflictosResueltos();
+        try {
+          payload = (compressor && compressor.compress) ? 'LZv1:' + compressor.compress(JSON.stringify(serializable())) : JSON.stringify(serializable());
+          storage.setItem(KEY_DATA, payload);
+          notify('warn', 'Almacenamiento ajustado: se podaron conflictos resueltos.');
+          return { ok: true, bytes: payload.length, podado: true };
+        } catch (e2) {
+          notify('error', 'No se pudo guardar: almacenamiento lleno.');
+          return { ok: false, error: 'almacenamiento lleno' };
+        }
+      }
+    }
+
+    function load() {
+      var raw = storage.getItem(KEY_DATA);
+      if (!raw) return { ok: false, vacio: true };
+      var json;
+      if (raw.indexOf('LZv1:') === 0) {
+        json = (compressor && compressor.decompress) ? compressor.decompress(raw.slice(5)) : null;
+      } else {
+        json = raw;
+      }
+      if (!json) return { ok: false, error: 'no se pudo descomprimir' };
+      var data;
+      try { data = JSON.parse(json); } catch (e) { return { ok: false, error: 'JSON inválido' }; }
+      state = migrar(data);
+      recomputeAll();
+      commit();
+      return { ok: true };
+    }
+
+    // ================================================================
+    // INVARIANTES (§10) — verificación de correctitud
+    // ================================================================
+    function validarInvariantes() {
+      var errores = [];
+      var i, j;
+      // 1. estado derivado.
+      for (i = 0; i < state.equipos.length; i++) {
+        var eq = state.equipos[i];
+        var esperado = computeEstado(eq.inv).estado;
+        if (eq.estado !== esperado) errores.push('Inv1: ' + eq.inv + ' estado=' + eq.estado + ' esperado=' + esperado);
+      }
+      // 2. IDs únicos de evento y pendiente.
+      errores = errores.concat(idsUnicos(state.eventos, 'evento'));
+      errores = errores.concat(idsUnicos(state.pendientes, 'pendiente'));
+      // 3. ningún ciclo abierto con equipo operativo o en baja.
+      for (i = 0; i < state.ciclos.length; i++) {
+        var c = state.ciclos[i];
+        if (c.estado === EC.ABIERTO) {
+          var e2 = getEquipo(c.inv);
+          if (e2 && (e2.estado === E.OPERATIVO || e2.estado === E.BAJA)) errores.push('Inv3: ciclo ' + c.id + ' abierto con equipo ' + e2.estado);
+        }
+      }
+      // 5. pendiente cerrado => fechaCierre; reabierto => sin fechaCierre.
+      for (i = 0; i < state.pendientes.length; i++) {
+        var p = state.pendientes[i];
+        if (p.anulado) continue;
+        if (p.estado === EP.CERRADO && !p.fechaCierre) errores.push('Inv5: pendiente ' + p.id + ' cerrado sin fechaCierre');
+        if (p.estado !== EP.CERRADO && p.fechaCierre) errores.push('Inv5: pendiente ' + p.id + ' abierto con fechaCierre');
+      }
+      // 6. una sola MP vigente por equipo y mes.
+      var vistos = {};
+      for (i = 0; i < state.eventos.length; i++) {
+        var ev = state.eventos[i];
+        if (ev.tipo !== T.MP || ev.anulado) continue;
+        var key = ev.inv + '|' + U.mesCode(ev.fecha);
+        if (vistos[key]) errores.push('Inv6: MP duplicada vigente ' + key);
+        vistos[key] = true;
+      }
+      return errores;
+    }
+    function idsUnicos(arr, etiqueta) {
+      var vistos = {}, errs = [];
+      for (var i = 0; i < arr.length; i++) {
+        if (vistos[arr[i].id]) errs.push('Inv2: id ' + etiqueta + ' duplicado ' + arr[i].id);
+        vistos[arr[i].id] = true;
+      }
+      return errs;
+    }
+
+    // ================================================================
+    // COMMIT / consultas
+    // ================================================================
+    function commit() {
+      rev++;
+      if (state.prefs && state.prefs.autosave) save();
+      try { onChange(state, rev); } catch (e) { /* la UI no debe romper el motor */ }
+    }
+    function getState() { return state; }
+    function getRev() { return rev; }
+
+    // Consultas de conveniencia (la capa visual las usa; no son del contrato).
+    function listarEquipos() { return state.equipos.slice(); }
+    function equiposPorEstado(estado) { return state.equipos.filter(function (e) { return e.estado === estado; }); }
+    function eventosDeEquipo(inv) { return eventosDe(inv).slice().sort(U.cmpFechaTs); }
+    function pendientesAbiertos() { return state.pendientes.filter(function (p) { return !p.anulado && p.estado !== EP.CERRADO; }); }
+    function ciclosAbiertos() { return state.ciclos.filter(function (c) { return c.estado === EC.ABIERTO; }); }
+    function conflictosPendientes() { return state.conflictos.filter(function (c) { return c.estado === C.ESTADO_CONFLICTO.PENDIENTE; }); }
+
+    // ---- Superficie pública (§2 / §7) -------------------------------
+    return {
+      // núcleo
+      getState: getState, getRev: getRev, bootstrapDatos: bootstrapDatos, save: save, load: load,
+      recalcEstadoEquipo: recalcEstadoEquipo, aplicarEfectosEvento: aplicarEfectosEvento,
+      computeEstado: computeEstado, recompute: recompute, recomputeAll: recomputeAll,
+      validarInvariantes: validarInvariantes,
+      // MP
+      registrar_MP: registrar_MP, corregir_MP: corregir_MP,
+      registrar_MP_masiva: registrar_MP_masiva, consolidar_MP_duplicadas: consolidar_MP_duplicadas,
+      // eventos
+      crear_evento: crear_evento, oficializar_evento: oficializar_evento,
+      editar_evento: editar_evento, anular_evento: anular_evento,
+      // pendientes / tareas
+      crear_pendiente: crear_pendiente, actualizar_pendiente: actualizar_pendiente,
+      cerrar_pendiente: cerrar_pendiente, reabrir_pendiente: reabrir_pendiente, anular_pendiente: anular_pendiente,
+      agregar_tarea: agregar_tarea, toggle_tarea: toggle_tarea,
+      agregar_seguimiento: agregar_seguimiento, registrar_gestion_equipo: registrar_gestion_equipo,
+      // equipo
+      asignar_encargado: asignar_encargado, agregar_nota_equipo: agregar_nota_equipo,
+      dar_de_baja: dar_de_baja, alta_equipo: alta_equipo,
+      // contactos
+      agregar_contacto: agregar_contacto, actualizar_contacto: actualizar_contacto, eliminar_contacto: eliminar_contacto,
+      // conciliación
+      parsear_maestro: parsear_maestro, interpretarMaestro: interpretarMaestro,
+      comparar_maestro: comparar_maestro, resolver_conflicto: resolver_conflicto,
+      // consultas
+      getEquipo: getEquipo, getEvento: getEvento, getPendiente: getPendiente, getConflicto: getConflicto,
+      listarEquipos: listarEquipos, equiposPorEstado: equiposPorEstado, eventosDeEquipo: eventosDeEquipo,
+      pendientesAbiertos: pendientesAbiertos, ciclosAbiertos: ciclosAbiertos, conflictosPendientes: conflictosPendientes
+    };
+  }
+
+  return { createEngine: createEngine, nuevoEstado: nuevoEstado, memStorage: memStorage };
+});
+
+</script>
+<script data-module="src/seed-data.js">
+/**
+ * SIGEM · Datos semilla (§11).
+ *
+ * Expone SEED = { ejecutores, equipos[], eventos[], pendientes[], tareas[], contactos[] }
+ * con datos representativos y ANONIMIZADOS de un hospital. Al arrancar, el motor
+ * parte de la semilla, reconstruye los ciclos desde los eventos, recalcula
+ * estados y carta gantt, y normaliza descriptivos.
+ *
+ * Los estados y la carta gantt NO se incluyen: son derivados. Sí se incluyen los
+ * pendientes (manuales y los automáticos coherentes con sus eventos de origen).
+ */
+;(function (root, factory) {
+  'use strict';
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.SIGEM = root.SIGEM || {};
+    root.SIGEM.Seed = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  function ts(s) { return '2026-01-01T00:00:' + (s < 10 ? '0' + s : s) + '.000Z'; }
+
+  var equipos = [
+    { inv: 'INV-001', id: 1, equipo: 'Monitor multiparámetros', fam: 'Monitorización', servicio: 'UCI', marca: 'Philips', modelo: 'IntelliVue MX450', serie: 'DE12345', ano: '2019', clasif: 'Crítico', encargado: 'María González', prog: { Ene: 'X', Jun: 'X' } },
+    { inv: 'INV-002', id: 2, equipo: 'Ventilador mecánico', fam: 'Soporte vital', servicio: 'Pabellón', marca: 'Dräger', modelo: 'Evita V300', serie: 'DR98765', ano: '2020', clasif: 'Crítico', prog: { Mar: 'X', Sep: 'X' } },
+    { inv: 'INV-003', id: 3, equipo: 'Desfibrilador', fam: 'Cardiología', servicio: 'Urgencia', marca: 'Zoll', modelo: 'R Series', serie: 'ZO55512', ano: '2018', clasif: 'Crítico', prog: { Ene: 'X' } },
+    { inv: 'INV-004', id: 4, equipo: 'Bomba de infusión', fam: 'Infusión', servicio: 'UCI', marca: 'B.Braun', modelo: 'Infusomat Space', serie: 'BB22items', ano: '2021', clasif: 'Importante', prog: { Feb: 'X', Ago: 'X' } },
+    { inv: 'INV-005', id: 5, equipo: 'Electrobisturí', fam: 'Cirugía', servicio: 'Pabellón', marca: 'Valleylab', modelo: 'Force FX', serie: 'VL10090', ano: '2017', clasif: 'Crítico', prog: { Abr: 'X' } },
+    { inv: 'INV-006', id: 6, equipo: 'Incubadora neonatal', fam: 'Neonatología', servicio: 'Neonatología', marca: 'GE', modelo: 'Giraffe', serie: 'GE77001', ano: '2020', clasif: 'Crítico', prog: { May: 'X', Nov: 'X' } },
+    { inv: 'INV-007', id: 7, equipo: 'Máquina de anestesia', fam: 'Anestesia', servicio: 'Pabellón', marca: 'Mindray', modelo: 'WATO EX-65', serie: 'MR30210', ano: '2019', clasif: 'Crítico', prog: { Mar: 'X' } },
+    { inv: 'INV-008', id: 8, equipo: 'Ecógrafo', fam: 'Imagenología', servicio: 'Imagenología', marca: 'Samsung', modelo: 'HS50', serie: 'SM44120', ano: '2022', clasif: 'Importante', prog: { Jun: 'X' } },
+    { inv: 'INV-009', id: 9, equipo: 'Bomba de jeringa', fam: 'Infusión', servicio: 'UCI', marca: 'B.Braun', modelo: 'Perfusor Space', serie: 'BB55321', ano: '2021', clasif: 'Importante', prog: { Feb: 'X' } },
+    { inv: 'INV-010', id: 10, equipo: 'Central de monitoreo', fam: 'Monitorización', servicio: 'UCI', marca: 'Philips', modelo: 'PIIC iX', serie: 'PH90011', ano: '2015', clasif: 'Importante', prog: { Ene: 'X' } }
+  ];
+
+  var eventos = [
+    // INV-001: MP de enero OK.
+    { id: 1, inv: 'INV-001', tipo: 'Mantención preventiva', fecha: '2026-01-15', resultado: 'Si', estado: 'operativo', ejecutor: 'María González', oficial: 'Sí', obs: 'MP anual sin novedades', ts: ts(1) },
+    // INV-002: MP de marzo OK.
+    { id: 2, inv: 'INV-002', tipo: 'Mantención preventiva', fecha: '2026-03-12', resultado: 'Si', estado: 'operativo', ejecutor: 'Pedro Soto', oficial: 'Sí', ts: ts(2) },
+    // INV-003: MP de enero con causal C3 (no operativo, espera repuestos).
+    { id: 3, inv: 'INV-003', tipo: 'Mantención preventiva', fecha: '2026-01-20', resultado: 'C3', ejecutor: 'Diego Rojas', oficial: 'Sí', obs: 'Falla módulo de carga; se solicitan repuestos', ts: ts(3) },
+    // INV-004: ciclo correctivo CERRADO (solicitud -> envío -> recepción operativo).
+    { id: 4, inv: 'INV-004', tipo: 'Solicitud de trabajo', fecha: '2026-02-05', estado: 'no operativo', oficial: 'Sí', obs: 'No enciende', ts: ts(4) },
+    { id: 5, inv: 'INV-004', tipo: 'Envío a servicio técnico', fecha: '2026-02-06', folio: 'F-2026-004', empresa: 'B.Braun Chile', oficial: 'Sí', ts: ts(5) },
+    { id: 6, inv: 'INV-004', tipo: 'Recepción', fecha: '2026-02-20', estado: 'operativo', folio: 'F-2026-004', oficial: 'Sí', obs: 'Reparado y probado', ts: ts(6) },
+    // INV-005: MP de abril con causal C6 (sin cambio de estado; reprogramación a 30 días).
+    { id: 7, inv: 'INV-005', tipo: 'Mantención preventiva', fecha: '2026-04-10', resultado: 'C6', ejecutor: 'Servicio Técnico Externo', oficial: 'Sí', obs: 'ST externo no disponible esta semana', ts: ts(7) },
+    // INV-006: MP de mayo OK.
+    { id: 8, inv: 'INV-006', tipo: 'Mantención preventiva', fecha: '2026-05-08', resultado: 'Si', estado: 'operativo', ejecutor: 'Carla Muñoz', oficial: 'Sí', ts: ts(8) },
+    // INV-007: ciclo correctivo ABIERTO, equipo enviado a servicio técnico.
+    { id: 9, inv: 'INV-007', tipo: 'Solicitud de trabajo', fecha: '2026-06-01', estado: 'no operativo', oficial: 'Sí', obs: 'Fuga en circuito', ts: ts(9) },
+    { id: 10, inv: 'INV-007', tipo: 'Envío a servicio técnico', fecha: '2026-06-02', folio: 'F-2026-007', empresa: 'Mindray', oficial: 'Sí', ts: ts(10) },
+    // INV-009: MP de febrero "Si" pero con indicación de no operativo.
+    { id: 11, inv: 'INV-009', tipo: 'Mantención preventiva', fecha: '2026-02-14', resultado: 'Si', estado: 'no operativo', ejecutor: 'Francisca Díaz', oficial: 'Sí', obs: 'Operativa con observación: batería al 60%', ts: ts(11) },
+    // INV-010: equipo dado de baja en marzo.
+    { id: 12, inv: 'INV-010', tipo: 'Mantención preventiva', fecha: '2026-03-03', resultado: 'Baja', estado: 'baja', ejecutor: 'Juan Pérez', oficial: 'Sí', obs: 'Obsolescencia; reemplazado', ts: ts(12) }
+  ];
+
+  var pendientes = [
+    // Auto: reprogramación de INV-003 (causal C3, sin plazo).
+    { id: 1, inv: 'INV-003', tipo: 'reprogramacion', desc: 'Reprogramar MP de Ene — causal C3: Equipo no operativo, espera de repuestos/accesorios', estado: 'en_proceso', ejecutor: 'Diego Rojas', fechaCrea: '2026-01-20', eventoOrigen: 3, origen: 'auto_mp_causal', seguimientos: [{ autor: 'Diego Rojas', fecha: '2026-02-01', texto: 'Repuestos cotizados, en espera de OC' }] },
+    // Auto: reprogramación de INV-005 (causal C6, vence a 30 días).
+    { id: 2, inv: 'INV-005', tipo: 'reprogramacion', desc: 'Reprogramar MP de Abr — causal C6: No disponibilidad de servicio técnico externo', estado: 'no_iniciado', ejecutor: 'Servicio Técnico Externo', fechaCrea: '2026-04-10', proxRecord: '2026-05-10', eventoOrigen: 7, origen: 'auto_mp_causal' },
+    // Manual: documento faltante con subtareas (INV-008).
+    { id: 3, inv: 'INV-008', tipo: 'documento_faltante', desc: 'Falta protocolo de puesta en marcha y certificado de calibración', estado: 'en_proceso', ejecutor: 'Carla Muñoz', fechaCrea: '2026-05-20', tareas: [1, 2], origen: 'manual' },
+    // Manual: recomendación técnica (INV-001).
+    { id: 4, inv: 'INV-001', tipo: 'recomendacion_tecnica', desc: 'Recomendación del fabricante: actualizar firmware a v2.3', estado: 'no_iniciado', fechaCrea: '2026-01-16', origen: 'manual' }
+  ];
+
+  var tareas = [
+    { id: 1, pendId: 3, inv: 'INV-008', equipo: 'Ecógrafo', desc: 'Solicitar manual de servicio al proveedor', estado: 'abierto' },
+    { id: 2, pendId: 3, inv: 'INV-008', equipo: 'Ecógrafo', desc: 'Adjuntar certificado de calibración', estado: 'cerrado', fechaCierre: '2026-05-28' }
+  ];
+
+  var contactos = [
+    { id: 1, servicio: 'UCI', nombre: 'Ana', apellido: 'Riquelme', anexo: '2451', correo: 'ana.riquelme@hospital.cl', cargo: 'Enfermera supervisora' },
+    { id: 2, servicio: 'Pabellón', nombre: 'Luis', apellido: 'Carrasco', anexo: '2310', correo: 'luis.carrasco@hospital.cl', cargo: 'Arsenalero' },
+    { id: 3, servicio: 'Servicio Técnico', nombre: 'Soporte', apellido: 'Mindray', anexo: '-', correo: 'soporte@mindray.cl', cargo: 'Ingeniería de servicio' }
+  ];
+
+  var ejecutores = ['Juan Pérez', 'María González', 'Pedro Soto', 'Carla Muñoz', 'Diego Rojas', 'Francisca Díaz', 'Servicio Técnico Externo'];
+
+  return { ejecutores: ejecutores, equipos: equipos, eventos: eventos, pendientes: pendientes, tareas: tareas, contactos: contactos };
+});
+
+</script>
+<script data-module="src/ui.js">
+/**
+ * SIGEM · Capa visual (fuera del contrato; libre, §14.5).
+ *
+ * UI en JavaScript vanilla, sin frameworks, que consume el motor de negocio a
+ * través de su API pública. El motor sigue siendo puro: la UI sólo inyecta
+ * `ENV { storage, compressor, xlsx }` y `UI { notify, confirm, prompt, onChange }`
+ * y dibuja el estado que devuelve `getState()`.
+ */
+;(function (root, factory) {
+  'use strict';
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = factory(require('./engine.js'), require('./constants.js'), require('./util.js'), require('./lzstring.js'), require('./xlsx.js'), require('./seed-data.js'));
+  } else {
+    root.SIGEM = root.SIGEM || {};
+    root.SIGEM.UI = factory(root.SIGEM.Engine, root.SIGEM.Constants, root.SIGEM.Util, root.SIGEM.LZString, root.SIGEM.Xlsx, root.SIGEM.Seed);
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Engine, C, U, LZ, X, Seed) {
+  'use strict';
+
+  var engine = null, rootEl = null, view = null, raf = null, pendingConc = null;
+
+  // ---------- utilidades DOM ----------
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function opciones(lista, sel) {
+    return lista.map(function (v) { return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('');
+  }
+  var ESTADO_LABEL = {
+    desconocido: 'Desconocido', operativo: 'Operativo', no_operativo: 'No operativo',
+    en_servicio_tecnico: 'En servicio técnico', baja: 'Baja'
+  };
+  function badge(estado) {
+    return '<span class="badge b-' + estado + '">' + esc(ESTADO_LABEL[estado] || estado) + '</span>';
+  }
+
+  function toast(tipo, msg) {
+    var t = document.createElement('div');
+    t.className = 'toast t-' + (tipo || 'info');
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { t.classList.add('show'); }, 10);
+    setTimeout(function () { t.classList.remove('show'); setTimeout(function () { t.remove(); }, 300); }, 3200);
+  }
+
+  function modal(titulo, campos, onOK) {
+    // campos: [{name,label,type,options,value,placeholder}]
+    var body = campos.map(function (f) {
+      var inp;
+      if (f.type === 'select') inp = '<select name="' + f.name + '">' + opciones(f.options, f.value) + '</select>';
+      else if (f.type === 'textarea') inp = '<textarea name="' + f.name + '" placeholder="' + esc(f.placeholder || '') + '">' + esc(f.value || '') + '</textarea>';
+      else inp = '<input name="' + f.name + '" type="' + (f.type || 'text') + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.placeholder || '') + '">';
+      return '<label class="fld"><span>' + esc(f.label) + '</span>' + inp + '</label>';
+    }).join('');
+    var ov = document.createElement('div');
+    ov.className = 'overlay';
+    ov.innerHTML = '<div class="modal"><h3>' + esc(titulo) + '</h3><form>' + body +
+      '<div class="acts"><button type="button" class="btn ghost" data-x="cancel">Cancelar</button><button type="submit" class="btn">Aceptar</button></div></form></div>';
+    document.body.appendChild(ov);
+    var form = ov.querySelector('form');
+    form.querySelector('[data-x=cancel]').onclick = function () { ov.remove(); };
+    ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      var vals = {};
+      campos.forEach(function (f) { var el = form.elements[f.name]; if (el) vals[f.name] = el.value; });
+      var keep = onOK(vals);
+      if (keep !== false) ov.remove();
+    };
+    var first = form.querySelector('input,select,textarea'); if (first) first.focus();
+  }
+
+  // ---------- arranque ----------
+  function safeStorage() {
+    try {
+      var k = '__sigem_test__'; window.localStorage.setItem(k, '1'); window.localStorage.removeItem(k);
+      return window.localStorage;
+    } catch (e) { return Engine.memStorage(); }
+  }
+
+  function boot(opts) {
+    opts = opts || {};
+    rootEl = opts.root || document.body;
+    var compressor = { compress: function (s) { return LZ.compressToBase64(s); }, decompress: function (s) { return LZ.decompressFromBase64(s); } };
+    engine = Engine.createEngine(
+      { storage: opts.storage || safeStorage(), compressor: compressor, xlsx: X },
+      {
+        notify: function (t, m) { toast(t, m); },
+        confirm: function (m) { return window.confirm(m); },
+        prompt: function (m, d) { return window.prompt(m, d); },
+        onChange: function () { scheduleRender(); }
+      }
+    );
+    var l = engine.load();
+    if (!l.ok) { engine.bootstrapDatos(Seed || {}); toast('info', 'Datos de demostración cargados.'); }
+    engine.getState().prefs.autosave = true;
+    view = { tab: 'equipos', inv: null, fEstado: '', fServ: '', q: '' };
+    rootEl.addEventListener('click', onClick);
+    rootEl.addEventListener('change', onChangeEl);
+    rootEl.addEventListener('input', onInput);
+    render();
+    if (opts.expose !== false) root_SIGEM().engine = engine;
+  }
+  function root_SIGEM() { return (typeof window !== 'undefined' ? window : globalThis).SIGEM = (typeof window !== 'undefined' ? window : globalThis).SIGEM || {}; }
+
+  function scheduleRender() { if (raf) return; raf = requestAnimationFrame(function () { raf = null; render(); }); }
+
+  // ---------- render principal ----------
+  function render() {
+    var st = engine.getState();
+    rootEl.innerHTML =
+      header(st) +
+      '<main class="wrap">' +
+      tabs() +
+      (view.tab === 'equipos' ? viewEquipos(st) :
+        view.tab === 'pendientes' ? viewPendientes(st) :
+          view.tab === 'conciliacion' ? viewConciliacion(st) :
+            view.tab === 'contactos' ? viewContactos(st) : '') +
+      '</main>';
+  }
+
+  function header(st) {
+    var por = {};
+    C.ESTADOS_LIST.forEach(function (e) { por[e] = 0; });
+    st.equipos.forEach(function (e) { por[e.estado] = (por[e.estado] || 0) + 1; });
+    var stats = C.ESTADOS_LIST.filter(function (e) { return e !== 'desconocido' || por[e]; }).map(function (e) {
+      return '<span class="stat s-' + e + '"><b>' + (por[e] || 0) + '</b>' + esc(ESTADO_LABEL[e]) + '</span>';
+    }).join('');
+    return '<header class="top"><div class="brand">🏥 SIGEM <small>Gestión de Equipos Críticos · HHHA</small></div>' +
+      '<div class="stats">' + stats + '</div>' +
+      '<div class="tools">' +
+      '<button class="btn ghost" data-act="importar">Importar maestro</button>' +
+      '<button class="btn ghost" data-act="exportar">Exportar XLSX</button>' +
+      '<button class="btn" data-act="guardar">Guardar</button>' +
+      '</div></header>';
+  }
+
+  function tabs() {
+    var st = engine.getState();
+    var nPend = engine.pendientesAbiertos().length;
+    var nConf = engine.conflictosPendientes().length;
+    var defs = [['equipos', 'Equipos (' + st.equipos.length + ')'], ['pendientes', 'Pendientes (' + nPend + ')'],
+    ['conciliacion', 'Conciliación' + (nConf ? ' (' + nConf + ')' : '')], ['contactos', 'Contactos (' + st.contactos.length + ')']];
+    return '<nav class="tabs">' + defs.map(function (d) {
+      return '<button class="tab' + (view.tab === d[0] ? ' active' : '') + '" data-act="tab" data-tab="' + d[0] + '">' + esc(d[1]) + '</button>';
+    }).join('') + '</nav>';
+  }
+
+  // ---------- vista Equipos ----------
+  function viewEquipos(st) {
+    var servicios = uniq(st.equipos.map(function (e) { return e.servicio; }).filter(Boolean)).sort();
+    var filtros = '<div class="filtros">' +
+      '<input class="search" data-act="q" placeholder="Buscar inventario o equipo…" value="' + esc(view.q) + '">' +
+      '<select data-act="fEstado"><option value="">Todos los estados</option>' +
+      C.ESTADOS_LIST.map(function (e) { return '<option value="' + e + '"' + (view.fEstado === e ? ' selected' : '') + '>' + esc(ESTADO_LABEL[e]) + '</option>'; }).join('') + '</select>' +
+      '<select data-act="fServ"><option value="">Todos los servicios</option>' + opciones(servicios, view.fServ) + '</select>' +
+      '</div>';
+
+    var q = view.q.toLowerCase();
+    var rows = st.equipos.filter(function (e) {
+      if (view.fEstado && e.estado !== view.fEstado) return false;
+      if (view.fServ && e.servicio !== view.fServ) return false;
+      if (q && (e.inv + ' ' + e.equipo).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    var tabla = '<table class="grid"><thead><tr><th>Inventario</th><th>Equipo</th><th>Servicio</th><th>Estado</th><th>Encargado</th><th>Pend.</th></tr></thead><tbody>' +
+      rows.map(function (e) {
+        var np = engine.getState().pendientes.filter(function (p) { return p.inv === e.inv && !p.anulado && p.estado !== 'cerrado'; }).length;
+        return '<tr data-act="abrir" data-inv="' + esc(e.inv) + '" class="' + (view.inv === e.inv ? 'sel' : '') + '">' +
+          '<td class="mono">' + esc(e.inv) + '</td><td>' + esc(e.equipo) + '</td><td>' + esc(e.servicio || '—') + '</td>' +
+          '<td>' + badge(e.estado) + '</td><td>' + esc(e.encargado || '—') + '</td><td class="num">' + (np || '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    if (!rows.length) tabla = '<p class="empty">Sin equipos que coincidan con el filtro.</p>';
+
+    return '<section>' + filtros + tabla + '</section>' + (view.inv ? detalle(st) : '');
+  }
+
+  function detalle(st) {
+    var e = engine.getEquipo(view.inv);
+    if (!e) return '';
+    var info = ['marca', 'modelo', 'serie', 'ano', 'clasif', 'ubic', 'proc'].map(function (k) {
+      return e[k] ? '<span><b>' + k + ':</b> ' + esc(e[k]) + '</span>' : '';
+    }).join('');
+    var acciones = '<div class="acts">' +
+      '<button class="btn" data-act="mp" data-inv="' + esc(e.inv) + '">Registrar MP</button>' +
+      '<button class="btn ghost" data-act="evento" data-inv="' + esc(e.inv) + '">Nuevo evento</button>' +
+      '<button class="btn ghost" data-act="pendiente" data-inv="' + esc(e.inv) + '">Nuevo pendiente</button>' +
+      '<button class="btn ghost" data-act="encargado" data-inv="' + esc(e.inv) + '">Encargado</button>' +
+      '<button class="btn ghost" data-act="nota" data-inv="' + esc(e.inv) + '">Nota</button>' +
+      (e.estado !== 'baja' ? '<button class="btn danger" data-act="baja" data-inv="' + esc(e.inv) + '">Dar de baja</button>' : '') +
+      '<button class="btn ghost" data-act="cerrarDet">✕</button>' +
+      '</div>';
+    return '<section class="detalle"><div class="det-head"><h2>' + esc(e.equipo) + ' <span class="mono">' + esc(e.inv) + '</span> ' + badge(e.estado) + '</h2>' + acciones + '</div>' +
+      '<div class="info">' + info + (e.estadoDesde ? '<span><b>desde:</b> ' + esc(e.estadoDesde) + '</span>' : '') + (e.subestado ? '<span><b>subestado:</b> ' + esc(e.subestado) + '</span>' : '') + '</div>' +
+      gantt(e) +
+      '<div class="cols">' + timeline(e) + pendientesDe(e) + '</div>' +
+      notas(e) + '</section>';
+  }
+
+  function gantt(e) {
+    var celdas = U.MESES.map(function (m) {
+      var c = (e.registro && e.registro[m]) || { P: null, R: null };
+      var cls = c.R ? 'g-r' : (c.P ? 'g-p' : '');
+      return '<td class="' + cls + '"><div class="gm">' + esc(m) + '</div><div class="gp">' + esc(c.P || '·') + '</div><div class="gr">' + esc(c.R || '·') + '</div></td>';
+    }).join('');
+    return '<div class="gantt"><h4>Carta gantt ' + (U.yearOf(U.hoy()) || '') + ' <small>(P = programado · R = resultado)</small></h4><table><tr>' + celdas + '</tr></table></div>';
+  }
+
+  function timeline(e) {
+    var evs = engine.eventosDeEquipo(e.inv).slice().reverse();
+    var items = evs.map(function (ev) {
+      var meta = [ev.resultado, ev.estado, ev.ejecutor, ev.empresa, ev.folio].filter(Boolean).join(' · ');
+      return '<li class="' + (ev.anulado ? 'anul' : '') + '"><div class="ev-h"><b>' + esc(ev.tipo) + '</b><span class="mono">' + esc(ev.fecha) + '</span></div>' +
+        '<div class="ev-m">' + esc(meta) + (ev.oficial === 'Sí' ? ' <span class="of">oficial</span>' : ' <span class="bo">borrador</span>') + '</div>' +
+        (ev.obs ? '<div class="ev-o">' + esc(ev.obs) + '</div>' : '') +
+        '<div class="ev-a">' +
+        (ev.anulado ? '<em>anulado: ' + esc(ev.motivoAnulacion || '') + '</em>' :
+          ((ev.oficial !== 'Sí' ? '<button class="lnk" data-act="oficializar" data-id="' + ev.id + '">oficializar</button>' : '') +
+            '<button class="lnk" data-act="anular" data-id="' + ev.id + '">anular</button>')) +
+        '</div></li>';
+    }).join('');
+    return '<div class="tl"><h4>Historial de eventos</h4><ul>' + (items || '<li class="empty">Sin eventos.</li>') + '</ul></div>';
+  }
+
+  function pendientesDe(e) {
+    var ps = engine.getState().pendientes.filter(function (p) { return p.inv === e.inv && !p.anulado; });
+    return '<div class="pl"><h4>Pendientes</h4><ul>' + (ps.map(pendItem).join('') || '<li class="empty">Sin pendientes.</li>') + '</ul></div>';
+  }
+  function pendItem(p) {
+    var subt = (p.tareas || []).map(function (id) {
+      var t = engine.getState().tareas.filter(function (x) { return x.id === id; })[0];
+      if (!t) return '';
+      return '<li class="' + (t.estado === 'cerrado' ? 'done' : '') + '"><label><input type="checkbox" data-act="toggleTarea" data-id="' + t.id + '"' + (t.estado === 'cerrado' ? ' checked' : '') + '> ' + esc(t.desc) + '</label></li>';
+    }).join('');
+    return '<li><div class="pd-h"><b>' + esc(p.tipo) + '</b> <span class="est e-' + p.estado + '">' + esc(p.estado) + '</span>' +
+      (p.proxRecord ? '<span class="rec">⏰ ' + esc(p.proxRecord) + '</span>' : '') + '</div>' +
+      '<div>' + esc(p.desc) + '</div>' +
+      (subt ? '<ul class="subt">' + subt + '</ul>' : '') +
+      '<div class="pd-a">' +
+      (p.estado !== 'cerrado' ? '<button class="lnk" data-act="cerrarPend" data-id="' + p.id + '">cerrar</button>' : '<button class="lnk" data-act="reabrirPend" data-id="' + p.id + '">reabrir</button>') +
+      '<button class="lnk" data-act="seguimiento" data-id="' + p.id + '">seguimiento</button>' +
+      '<button class="lnk" data-act="tarea" data-id="' + p.id + '">+ tarea</button>' +
+      '</div>' +
+      ((p.seguimientos || []).length ? '<ul class="seg">' + p.seguimientos.map(function (s) { return '<li><span class="mono">' + esc(s.fecha) + '</span> ' + esc(s.autor) + ': ' + esc(s.texto) + '</li>'; }).join('') + '</ul>' : '') +
+      '</li>';
+  }
+  function notas(e) {
+    if (!e.notas || !e.notas.length) return '';
+    return '<div class="notas"><h4>Notas</h4><ul>' + e.notas.map(function (n) { return '<li><span class="mono">' + esc(n.fecha) + '</span> ' + esc(n.autor) + ': ' + esc(n.texto) + '</li>'; }).join('') + '</ul></div>';
+  }
+
+  // ---------- vista Pendientes ----------
+  function viewPendientes(st) {
+    var ps = engine.pendientesAbiertos().slice().sort(function (a, b) { return (a.proxRecord || '9999') < (b.proxRecord || '9999') ? -1 : 1; });
+    if (!ps.length) return '<section><p class="empty">No hay pendientes abiertos. 🎉</p></section>';
+    return '<section><table class="grid"><thead><tr><th>Equipo</th><th>Tipo</th><th>Descripción</th><th>Estado</th><th>Recordatorio</th><th></th></tr></thead><tbody>' +
+      ps.map(function (p) {
+        var e = engine.getEquipo(p.inv);
+        return '<tr><td class="mono" data-act="abrir" data-inv="' + esc(p.inv) + '">' + esc(p.inv) + '<br><small>' + esc(e ? e.equipo : '') + '</small></td>' +
+          '<td>' + esc(p.tipo) + '</td><td>' + esc(p.desc) + '</td><td><span class="est e-' + p.estado + '">' + esc(p.estado) + '</span></td>' +
+          '<td class="mono">' + esc(p.proxRecord || '—') + '</td>' +
+          '<td><button class="lnk" data-act="cerrarPend" data-id="' + p.id + '">cerrar</button></td></tr>';
+      }).join('') + '</tbody></table></section>';
+  }
+
+  // ---------- vista Conciliación ----------
+  function viewConciliacion(st) {
+    var head = '<section><div class="conc-top"><h2>Conciliación con el maestro</h2>' +
+      '<label class="btn">Cargar archivo .xlsx<input type="file" accept=".xlsx" data-act="archivo" hidden></label></div>';
+    var resumen = '';
+    if (pendingConc) {
+      resumen = '<div class="aplicados"><b>' + pendingConc.aplicados.length + '</b> cambios auto-aplicados (auto-completar / oficializar / eventos sintéticos).</div>';
+    }
+    var confs = engine.conflictosPendientes();
+    var lista;
+    if (!confs.length) lista = '<p class="empty">Sin conflictos pendientes.</p>';
+    else lista = '<table class="grid"><thead><tr><th>Tipo</th><th>Equipo</th><th>Detalle</th><th>Programa</th><th>Maestro</th><th>Acción</th></tr></thead><tbody>' +
+      confs.map(function (c) {
+        var detalle = c.tipo === 'mp_diferencia' ? (c.campo + ' ' + (c.mes || '')) : (c.tipo === 'equipo_nuevo' ? 'alta sugerida' : 'baja sugerida');
+        return '<tr><td>' + esc(c.tipo) + '</td><td class="mono">' + esc(c.inv) + '</td><td>' + esc(detalle) + '</td>' +
+          '<td>' + esc(c.valorPrograma == null ? '—' : c.valorPrograma) + '</td><td>' + esc(c.valorMaestro == null ? '—' : c.valorMaestro) + '</td>' +
+          '<td class="conc-acts">' +
+          '<button class="lnk" data-act="resolver" data-id="' + c.id + '" data-acc="aceptar_maestro">aceptar maestro</button>' +
+          '<button class="lnk" data-act="resolver" data-id="' + c.id + '" data-acc="mantener_programa">mantener</button>' +
+          '<button class="lnk" data-act="resolver" data-id="' + c.id + '" data-acc="posponer">posponer</button>' +
+          '</td></tr>';
+      }).join('') + '</tbody></table>';
+    return head + resumen + lista + '</section>';
+  }
+
+  // ---------- vista Contactos ----------
+  function viewContactos(st) {
+    var rows = st.contactos.map(function (c) {
+      return '<tr><td>' + esc(c.servicio || '—') + '</td><td>' + esc((c.nombre || '') + ' ' + (c.apellido || '')) + '</td><td>' + esc(c.cargo || '—') + '</td><td>' + esc(c.anexo || '—') + '</td><td>' + esc(c.correo || '—') + '</td>' +
+        '<td><button class="lnk" data-act="delContacto" data-id="' + c.id + '">eliminar</button></td></tr>';
+    }).join('');
+    return '<section><div class="conc-top"><h2>Contactos por servicio</h2><button class="btn" data-act="addContacto">Agregar contacto</button></div>' +
+      '<table class="grid"><thead><tr><th>Servicio</th><th>Nombre</th><th>Cargo</th><th>Anexo</th><th>Correo</th><th></th></tr></thead><tbody>' + (rows || '') + '</tbody></table></section>';
+  }
+
+  // ---------- interacción ----------
+  function onClick(ev) {
+    var el = ev.target.closest('[data-act]'); if (!el) return;
+    var act = el.getAttribute('data-act');
+    var inv = el.getAttribute('data-inv');
+    var id = el.getAttribute('data-id');
+    var H = {
+      tab: function () { view.tab = el.getAttribute('data-tab'); render(); },
+      abrir: function () { view.tab = 'equipos'; view.inv = inv; render(); },
+      cerrarDet: function () { view.inv = null; render(); },
+      guardar: function () { var r = engine.save(); toast(r.ok ? 'ok' : 'error', r.ok ? 'Guardado (' + r.bytes + ' bytes).' : 'No se pudo guardar.'); },
+      importar: function () { view.tab = 'conciliacion'; render(); },
+      exportar: exportar,
+      mp: function () { formMP(inv); },
+      evento: function () { formEvento(inv); },
+      pendiente: function () { formPendiente(inv); },
+      encargado: function () { formEncargado(inv); },
+      nota: function () { formNota(inv); },
+      baja: function () { formBaja(inv); },
+      oficializar: function () { engine.oficializar_evento(Number(id)); },
+      anular: function () { var m = window.prompt('Motivo de anulación:'); if (m != null) engine.anular_evento({ evento: Number(id), motivo: m }); },
+      cerrarPend: function () { engine.cerrar_pendiente(Number(id)); },
+      reabrirPend: function () { engine.reabrir_pendiente(Number(id)); },
+      toggleTarea: function () { var r = engine.toggle_tarea(Number(id)); if (r.todasCerradas && window.confirm('Todas las subtareas están cerradas. ¿Cerrar el pendiente?')) engine.cerrar_pendiente(r.pendiente); },
+      seguimiento: function () { var t = window.prompt('Seguimiento:'); if (t) engine.agregar_seguimiento({ pendiente: Number(id), texto: t, autor: 'usuario' }); },
+      tarea: function () { var d = window.prompt('Nueva subtarea:'); if (d) engine.agregar_tarea({ pendiente: Number(id), desc: d }); },
+      resolver: function () { engine.resolver_conflicto(Number(id), el.getAttribute('data-acc')); },
+      addContacto: formContacto,
+      delContacto: function () { if (window.confirm('¿Eliminar contacto?')) engine.eliminar_contacto(Number(id)); },
+      archivo: function () {}, q: function () {}, fEstado: function () {}, fServ: function () {}
+    };
+    if (H[act]) H[act]();
+  }
+  function onChangeEl(ev) {
+    var el = ev.target.closest('[data-act]'); if (!el) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'fEstado') { view.fEstado = el.value; render(); }
+    else if (act === 'fServ') { view.fServ = el.value; render(); }
+    else if (act === 'archivo') { cargarArchivo(el.files && el.files[0]); }
+  }
+  function onInput(ev) {
+    var el = ev.target.closest('[data-act]'); if (!el) return;
+    if (el.getAttribute('data-act') === 'q') { view.q = el.value; var pos = el.selectionStart; render(); var s = rootEl.querySelector('.search'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch (e) {} } }
+  }
+
+  // ---------- formularios ----------
+  function formMP(inv) {
+    var st = engine.getState();
+    modal('Registrar MP · ' + inv, [
+      { name: 'fecha', label: 'Fecha', type: 'date', value: U.hoy() },
+      { name: 'resultado', label: 'Resultado', type: 'select', options: C.RESULTADOS_MP, value: st.prefs.ultimoResultadoMP || 'Si' },
+      { name: 'estadoSi', label: 'Si "Si": estado', type: 'select', options: ['operativo', 'no operativo'], value: 'operativo' },
+      { name: 'ejecutor', label: 'Ejecutor', type: 'select', options: [''].concat(st.ejecutores), value: st.prefs.ultimoEjecutor || '' },
+      { name: 'obs', label: 'Observación', type: 'textarea' }
+    ], function (v) {
+      var r = engine.registrar_MP({ inv: inv, fecha: v.fecha, resultado: v.resultado, ejecutor: v.ejecutor || null, obs: v.obs, estadoSi: v.estadoSi });
+      if (!r.ok) { toast('error', r.error); return false; }
+    });
+  }
+  function formEvento(inv) {
+    var tipos = C.TIPOS_EVENTO_LIST.filter(function (t) { return t !== C.TIPOS_EVENTO.MP; });
+    modal('Nuevo evento · ' + inv, [
+      { name: 'tipo', label: 'Tipo', type: 'select', options: tipos, value: tipos[0] },
+      { name: 'fecha', label: 'Fecha', type: 'date', value: U.hoy() },
+      { name: 'estado', label: 'Estado declarado', type: 'select', options: ['', 'operativo', 'no operativo', 'en servicio técnico'], value: '' },
+      { name: 'tipoVisita', label: 'Tipo de visita (si aplica)', type: 'select', options: ['', 'diagnóstica', 'correctiva'], value: '' },
+      { name: 'obs', label: 'Observación', type: 'textarea' }
+    ], function (v) {
+      var r = engine.crear_evento({ inv: inv, tipo: v.tipo, fecha: v.fecha, estado: v.estado || null, tipoVisita: v.tipoVisita || null, obs: v.obs });
+      if (!r.ok && !r.cancelado) { toast('error', r.error || 'No creado'); return false; }
+    });
+  }
+  function formPendiente(inv) {
+    modal('Nuevo pendiente · ' + inv, [
+      { name: 'tipo', label: 'Tipo', type: 'select', options: C.TIPO_PENDIENTE, value: 'gestion_general' },
+      { name: 'desc', label: 'Descripción', type: 'textarea' },
+      { name: 'ejecutor', label: 'Responsable', type: 'select', options: [''].concat(engine.getState().ejecutores), value: '' },
+      { name: 'proxRecord', label: 'Próximo recordatorio', type: 'date', value: '' }
+    ], function (v) {
+      if (!v.desc) { toast('error', 'La descripción es obligatoria'); return false; }
+      engine.crear_pendiente({ inv: inv, tipo: v.tipo, desc: v.desc, ejecutor: v.ejecutor || null, proxRecord: v.proxRecord || null });
+    });
+  }
+  function formEncargado(inv) {
+    modal('Asignar encargado · ' + inv, [{ name: 'encargado', label: 'Encargado', type: 'select', options: [''].concat(engine.getState().ejecutores), value: (engine.getEquipo(inv) || {}).encargado || '' }],
+      function (v) { engine.asignar_encargado({ inv: inv, encargado: v.encargado || null }); });
+  }
+  function formNota(inv) {
+    modal('Agregar nota · ' + inv, [{ name: 'texto', label: 'Nota', type: 'textarea' }],
+      function (v) { if (v.texto) engine.agregar_nota_equipo({ inv: inv, texto: v.texto, autor: 'usuario' }); });
+  }
+  function formBaja(inv) {
+    modal('Dar de baja · ' + inv, [
+      { name: 'fecha', label: 'Fecha', type: 'date', value: U.hoy() },
+      { name: 'motivo', label: 'Motivo', type: 'textarea' }
+    ], function (v) {
+      if (!window.confirm('Esto registrará una MP "Baja", cerrará ciclos y pendientes y limpiará los meses posteriores. ¿Continuar?')) return false;
+      engine.dar_de_baja({ inv: inv, fecha: v.fecha, motivo: v.motivo });
+    });
+  }
+  function formContacto() {
+    modal('Nuevo contacto', [
+      { name: 'servicio', label: 'Servicio' }, { name: 'nombre', label: 'Nombre' }, { name: 'apellido', label: 'Apellido' },
+      { name: 'cargo', label: 'Cargo' }, { name: 'anexo', label: 'Anexo' }, { name: 'correo', label: 'Correo', type: 'email' }
+    ], function (v) { engine.agregar_contacto(v); });
+  }
+
+  // ---------- conciliación / archivos ----------
+  function cargarArchivo(file) {
+    if (!file) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var parsed = engine.parsear_maestro(fr.result);
+        if (!parsed.ok) { toast('error', 'No se pudo leer el maestro.'); return; }
+        pendingConc = engine.comparar_maestro(parsed);
+        toast('ok', 'Maestro ' + (parsed.year || '') + ' conciliado: ' + pendingConc.conflictos.length + ' conflicto(s).');
+        render();
+      } catch (e) { toast('error', 'Error al procesar: ' + e.message); }
+    };
+    fr.readAsArrayBuffer(file);
+  }
+
+  function exportar() {
+    var st = engine.getState();
+    var year = U.yearOf(U.hoy());
+    var pmp = [['N° Inventario', 'Equipo', 'Servicio'].concat(U.MESES)];
+    var reg = [['N° Inventario', 'Equipo'].concat(flatten(U.MESES.map(function () { return ['P', 'R']; })))];
+    st.equipos.forEach(function (e) {
+      pmp.push([e.inv, e.equipo, e.servicio || ''].concat(U.MESES.map(function (m) { return (e.prog && e.prog[m]) || ''; })));
+      var fila = [e.inv, e.equipo];
+      U.MESES.forEach(function (m) { var c = (e.registro && e.registro[m]) || {}; fila.push(c.P || '', c.R || ''); });
+      reg.push(fila);
+    });
+    var bytes = X.build([{ name: 'PMP_' + year, rows: pmp }, { name: 'Registro_MP-' + year, rows: reg }]);
+    descargar('SIGEM_maestro_' + year + '.xlsx', bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  }
+
+  function descargar(nombre, bytes, mime) {
+    try {
+      var blob = new Blob([bytes], { type: mime });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = nombre;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 100);
+      toast('ok', 'Archivo generado.');
+    } catch (e) { toast('error', 'No se pudo descargar: ' + e.message); }
+  }
+
+  // ---------- helpers ----------
+  function uniq(a) { var s = {}, o = []; a.forEach(function (x) { if (!s[x]) { s[x] = 1; o.push(x); } }); return o; }
+  function flatten(a) { return a.reduce(function (acc, x) { return acc.concat(x); }, []); }
+
+  return { boot: boot };
+});
+
+</script>
+<script>SIGEM.UI.boot({ root: document.getElementById('app') });</script>
+</body>
+</html>
